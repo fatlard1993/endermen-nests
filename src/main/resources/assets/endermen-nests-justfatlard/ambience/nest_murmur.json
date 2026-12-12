@@ -1,0 +1,14 @@
+{
+  "family": "strange",
+  "kind": "call",
+  "sound": "minecraft:entity.enderman.ambient",
+  "volume": 0.06,
+  "pitch": [
+    0.55,
+    0.75
+  ],
+  "release": 1.0,
+  "treble": 0.4,
+  "amount": "approach(\"#endermen-nests-justfatlard:nests\") * (1 - structure(\"#endermen-nests-justfatlard:nests\")) * 3",
+  "subtitle": "Something murmurs, somewhere ahead"
+}

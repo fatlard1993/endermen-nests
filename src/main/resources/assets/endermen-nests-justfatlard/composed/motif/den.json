@@ -1,0 +1,29 @@
+{
+  "sound": "minecraft:block.amethyst_block.chime",
+  "volume": 0.3,
+  "pitch": 1.0,
+  "release": 0.8,
+  "treble": 0.7,
+  "pattern": [
+    {
+      "delay": 0,
+      "pitch": 0.84,
+      "volume": 1.0
+    },
+    {
+      "delay": 5,
+      "pitch": 0.63,
+      "volume": 0.9
+    },
+    {
+      "delay": 10,
+      "pitch": 0.75,
+      "volume": 0.9
+    },
+    {
+      "delay": 18,
+      "pitch": 0.5,
+      "volume": 0.7
+    }
+  ]
+}

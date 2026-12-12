@@ -1,0 +1,16 @@
+{
+	"overview": [
+		"Endermen carry what they take home. Out on the far End islands are their nests: mounds of stolen grass, dirt, sand, moss and pumpkins heaped round a hoard, with the endermen who live there keeping watch, and adding to it. Throw them a block and they will deal."
+	],
+	"versions": {
+		"1.0.0": [
+			"Endermen nests on the outer End islands: dens of one chamber, and now and then a warren of several, built out of nothing but what endermen can pick up (grass, dirt, sand, gravel, clay, moss, pumpkins and melons) with flowers on their roofs.",
+			"Each nest keeps a hoard of trinkets in its stash barrels: pearls, flowers, seeds, nuggets, amethyst, a compass or a clock, sometimes an enchanted book, and in a warren's treasure barrel diamonds, a shulker shell or a rare music disc. With Loot Ender every player finds their own.",
+			"Two or three endermen live at every nest and keep close to it. Open a stash while one of them can see you and the whole nest comes for you; a carved pumpkin hides you from them.",
+			"Endermen barter like piglins, in blocks: throw one near a nesting enderman and it comes for it. A block it could have picked up itself it keeps for its nest and gives nothing for; a whole block it never could lift it pays for, with ender pearls, chorus, End stone or purpur, and now and then an eye of ender, a name tag or a shulker shell. Some blocks it covets, rare things nobody would go back for (obsidian, a dragon egg, an ender chest, amethyst, a sponge, a lodestone, cake), and pays far better for, and sets in the middle of its nest. Chests, shulker boxes, doors, beds, slabs, torches, TNT and the like it throws straight back, untouched.",
+			"A nest keeps growing while its residents are alive and somebody is near: now and then one blinks away and comes back holding something stolen, walks up to the nest and sets it on the walls. A nest left to its residents for long enough grows lumpier and thicker, never across its way in.",
+			"Nests are heard before they are seen: a murmur of endermen as you come near one, and the shuffle of stolen things inside.",
+			"A spawn egg for the nesting enderman, among the other spawn eggs."
+		]
+	}
+}

@@ -1,0 +1,8 @@
+{
+	"type": "endermen-nests-justfatlard:ender_nest",
+	"kind": "den",
+	"biomes": "#endermen-nests-justfatlard:has_structure/ender_nest",
+	"spawn_overrides": {},
+	"step": "surface_structures",
+	"terrain_adaptation": "none"
+}

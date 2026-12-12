@@ -1,0 +1,64 @@
+package justfatlard.endermen_nests.nest;
+
+import java.util.List;
+import justfatlard.endermen_nests.resident.Resident;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+
+/**
+ * The guarded hoard: open or break a container in a nest while one of its residents can see you,
+ * and the whole household comes for you.
+ *
+ * <p>A container belongs to a nest when a resident's home is within {@link #NEST_REACH} of it: the
+ * nest is wherever its residents live, so a hoard with nobody left alive to guard it is just a
+ * barrel. Seeing is the enderman's own rule: a clear line of sight within {@link #SIGHT}, and a
+ * carved pumpkin on your head hides you from it, as it hides your eyes.
+ */
+public final class HoardWatch {
+
+	private HoardWatch() {}
+
+	/** How far a container may be from a resident's home and still be that nest's hoard. */
+	public static final int NEST_REACH = 16;
+	/** How far a resident sees somebody at its hoard. */
+	public static final int SIGHT = 32;
+
+	public static void register() {
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (level instanceof ServerLevel server) touched(server, player, hit.getBlockPos());
+			return InteractionResult.PASS;
+		});
+		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+			if (level instanceof ServerLevel server && blockEntity instanceof Container) touched(server, player, pos);
+			return true;
+		});
+	}
+
+	private static void touched(ServerLevel level, Player player, BlockPos pos) {
+		if (level.getBlockEntity(pos) instanceof Container) caught(level, player, pos);
+	}
+
+	/**
+	 * Somebody is at a container at {@code pos}. If it is a nest's hoard and one of its residents sees
+	 * them, every resident of that nest takes them as its target.
+	 *
+	 * @return how many residents were set on them
+	 */
+	public static int caught(ServerLevel level, Player player, BlockPos pos) {
+		if (!player.canBeSeenAsEnemy() || !LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player)) return 0;
+		List<Resident> household = level.getEntitiesOfClass(Resident.class,
+			new AABB(pos).inflate(SIGHT + NEST_REACH),
+			r -> r.isAlive() && r.home() != null && r.home().closerThan(pos, NEST_REACH));
+		boolean seen = household.stream().anyMatch(r -> r.closerThan(player, SIGHT) && r.hasLineOfSight(player));
+		if (!seen) return 0;
+		for (Resident resident : household) resident.angerAt(player);
+		return household.size();
+	}
+}

@@ -1,0 +1,43 @@
+{
+	"schemaVersion": 1,
+	"id": "endermen-nests-justfatlard",
+	"version": "${version}",
+	"name": "Endermen Nests",
+	"description": "Endermen carry their stolen blocks home: packrat nests on the outer End islands, a guarded hoard, and endermen who barter for any block you throw them",
+	"authors": [
+		"justfatlard"
+	],
+	"contact": {
+		"homepage": "https://github.com/fatlard1993/endermen-nests",
+		"sources": "https://github.com/fatlard1993/endermen-nests",
+		"issues": "https://github.com/fatlard1993/endermen-nests/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/endermen-nests-justfatlard/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"justfatlard.endermen_nests.EndermenNests"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=${loaderVersion}",
+		"fabric-api": "${fabricApiVersion}",
+		"minecraft": "${minecraftDependency}",
+		"java": ">=25",
+		"pandorical": ">=15.20.0"
+	},
+	"breaks": {
+		"pandorical": "<15.0.0"
+	},
+	"suggests": {
+		"loot-ender": "*"
+	},
+	"custom": {
+		"modmenu": {
+			"links": {
+				"modmenu.donate": "https://github.com/sponsors/fatlard1993"
+			}
+		}
+	}
+}

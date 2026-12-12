@@ -1,0 +1,18 @@
+{
+	"structures": [
+		{
+			"structure": "endermen-nests-justfatlard:den",
+			"weight": 1
+		}
+	],
+	"placement": {
+		"type": "minecraft:random_spread",
+		"spacing": 20,
+		"separation": 9,
+		"salt": 1701330201,
+		"exclusion_zone": {
+			"other_set": "minecraft:end_cities",
+			"chunk_count": 3
+		}
+	}
+}

@@ -1,0 +1,21 @@
+{
+  "family": "strange",
+  "kind": "call",
+  "sound": "minecraft:block.gravel.step",
+  "volume": 0.07,
+  "pitch": [
+    0.7,
+    1.1
+  ],
+  "muffled": true,
+  "layers": [
+    {
+      "sound": "minecraft:block.grass.step",
+      "volume": 0.05,
+      "pitch": 1.0,
+      "delay": 3
+    }
+  ],
+  "amount": "structure(\"#endermen-nests-justfatlard:nests\") * 4",
+  "subtitle": "Stolen things shift"
+}
