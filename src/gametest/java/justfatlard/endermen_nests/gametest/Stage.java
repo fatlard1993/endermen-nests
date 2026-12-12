@@ -1,0 +1,66 @@
+package justfatlard.endermen_nests.gametest;
+
+import java.util.List;
+import justfatlard.endermen_nests.nest.NestKind;
+import justfatlard.endermen_nests.nest.NestLayout;
+import justfatlard.endermen_nests.nest.NestPiece;
+import justfatlard.endermen_nests.resident.Resident;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+
+/** What the tests share: building a nest through the piece worldgen places, and checking. */
+final class Stage {
+
+	private Stage() {}
+
+	static final String MOD_ID = "endermen-nests-justfatlard";
+
+	static void check(boolean ok, String message) {
+		if (!ok) throw new AssertionError(message);
+	}
+
+	/**
+	 * A nest set down on a slab of End stone, laid as worldgen lays it, all of it in one pass, with
+	 * nothing of any earlier nest left in its way.
+	 */
+	static NestLayout build(ServerLevel level, NestKind kind, BlockPos origin, long seed) {
+		NestLayout layout = new NestLayout(kind, origin, seed);
+		BoundingBox box = layout.box();
+		clear(level, box.inflatedBy(6));
+		// An island as worldgen finds one: the floor is the ground's top block, and there is ground under
+		// it as deep as the foundation, which only fills air down to it.
+		for (BlockPos pos : BlockPos.betweenClosed(box.minX() - 4, origin.getY() - NestLayout.FOUNDATION, box.minZ() - 4,
+				box.maxX() + 4, origin.getY(), box.maxZ() + 4)) {
+			level.setBlock(pos, Blocks.END_STONE.defaultBlockState(), 3);
+		}
+		new NestPiece(layout).postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(),
+			RandomSource.create(seed), box, ChunkPos.containing(origin), origin);
+		return layout;
+	}
+
+	static void clear(ServerLevel level, BoundingBox box) {
+		for (Resident r : level.getEntitiesOfClass(Resident.class, AABB.of(box).inflate(40))) r.discard();
+		for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+			if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+		}
+	}
+
+	/**
+	 * A survival player nothing can hurt, who can still be made an enemy: Resistance V, not the
+	 * invulnerable ability, which also hides a player from every mob's anger.
+	 */
+	static void unharmable(net.minecraft.server.level.ServerPlayer player) {
+		player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+		player.getAbilities().invulnerable = false;
+		player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 20 * 60 * 10, 4, false, false));
+	}
+
+	static List<Resident> residents(ServerLevel level, NestLayout layout) {
+		return level.getEntitiesOfClass(Resident.class, AABB.of(layout.box()).inflate(4));
+	}
+}
