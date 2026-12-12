@@ -5,7 +5,7 @@ import static justfatlard.endermen_nests.gametest.Stage.check;
 import java.util.List;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
-import justfatlard.endermen_nests.resident.Resident;
+import net.minecraft.world.entity.monster.Enderman;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -38,7 +38,7 @@ public final class HoardGuard implements FabricClientGameTest {
 			Stage.unharmable(player);
 			BlockPos origin = player.blockPosition().offset(0, 40, 30);
 			NestLayout layout = Stage.build(level, NestKind.WARREN, origin, 777L);
-			List<Resident> household = Stage.residents(level, layout);
+			List<Enderman> household = Stage.residents(level, layout);
 			check(household.size() >= 4, "the warren has " + household.size() + " residents");
 			BlockPos stash = layout.stashes.getFirst().pos();
 			BlockPos front = stash.relative(layout.stashes.getFirst().facing());
@@ -47,13 +47,13 @@ public final class HoardGuard implements FabricClientGameTest {
 			calm(household, layout.origin.above());
 			stand(player, front, stash);
 			use(player, level, stash);
-			for (Resident r : household) check(r.getTarget() == player, "a resident did not come for somebody raiding its hoard in plain view");
+			for (Enderman r : household) check(r.getTarget() == player, "a resident did not come for somebody raiding its hoard in plain view");
 
 			// In a carved pumpkin.
 			calm(household, layout.origin.above());
 			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
 			use(player, level, stash);
-			for (Resident r : household) check(r.getTarget() == null, "a resident saw through the pumpkin");
+			for (Enderman r : household) check(r.getTarget() == null, "a resident saw through the pumpkin");
 			player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
 
 			// Unseen: every resident out behind the walls, nobody with a line to the stash.
@@ -68,13 +68,13 @@ public final class HoardGuard implements FabricClientGameTest {
 			}
 			calm(household, behind);
 			use(player, level, stash);
-			for (Resident r : household) check(r.getTarget() == null, "a resident walled off out of sight still saw the raid");
+			for (Enderman r : household) check(r.getTarget() == null, "a resident walled off out of sight still saw the raid");
 
 			// Breaking it, seen.
 			calm(household, layout.origin.above());
 			player.gameMode.destroyBlock(stash);
 			check(level.getBlockState(stash).isAir(), "the stash did not break");
-			for (Resident r : household) check(r.getTarget() == player, "a resident let somebody break its stash in plain view");
+			for (Enderman r : household) check(r.getTarget() == player, "a resident let somebody break its stash in plain view");
 
 			// A barrel that is nobody's hoard.
 			calm(household, layout.origin.above());
@@ -83,15 +83,15 @@ public final class HoardGuard implements FabricClientGameTest {
 			level.setBlock(lone, Blocks.BARREL.defaultBlockState(), 3);
 			stand(player, lone.relative(Direction.NORTH), lone);
 			use(player, level, lone);
-			for (Resident r : household) check(r.getTarget() == null, "a resident took offence at a barrel that is not its hoard");
+			for (Enderman r : household) check(r.getTarget() == null, "a resident took offence at a barrel that is not its hoard");
 			calm(household, layout.origin.above());
 			player.setGameMode(GameType.CREATIVE);
 		}));
 	}
 
 	/** Everyone back at the given spot, angry at nobody. */
-	private static void calm(List<Resident> household, BlockPos at) {
-		for (Resident r : household) {
+	private static void calm(List<Enderman> household, BlockPos at) {
+		for (Enderman r : household) {
 			r.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
 			r.setTarget(null);
 			r.stopBeingAngry();

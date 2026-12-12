@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Map;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
-import justfatlard.endermen_nests.resident.Resident;
-import justfatlard.endermen_nests.resident.Residents;
+import justfatlard.endermen_nests.resident.Keeper;
+import justfatlard.endermen_nests.resident.Nesting;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -35,15 +35,15 @@ public final class Residency implements FabricClientGameTest {
 		Smoke.run(context, Stage.MOD_ID, session -> {
 			BlockPos[] base = new BlockPos[1];
 			NestLayout[] nest = new NestLayout[1];
-			Resident[] strays = new Resident[2];
+			Enderman[] strays = new Enderman[2];
 			Enderman[] penned = new Enderman[2];
 
 			session.onServer(server -> {
 				ServerLevel level = server.overworld();
 				base[0] = session.player().blockPosition().above(40);
 				nest[0] = Stage.build(level, NestKind.DEN, base[0], 99L);
-				Resident.useTripInterval(Integer.MAX_VALUE / 2);
-				List<Resident> household = Stage.residents(level, nest[0]);
+				Keeper.useTripInterval(Integer.MAX_VALUE / 2);
+				List<Enderman> household = Stage.residents(level, nest[0]);
 				// Strayed: one a walk away on a causeway, one too far to walk.
 				for (BlockPos pos : BlockPos.betweenClosed(base[0].offset(5, -1, -1), base[0].offset(22, -1, 1))) {
 					level.setBlock(pos, Blocks.END_STONE.defaultBlockState(), 3);
@@ -58,14 +58,24 @@ public final class Residency implements FabricClientGameTest {
 				strays[1].snapTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5, 0F, 0F);
 
 				// Boxed in among grass, a resident and a plain enderman, holding nothing.
-				penned[0] = pen(level, base[0].offset(0, 0, 40), Residents.RESIDENT.create(level, EntitySpawnReason.COMMAND));
-				penned[1] = pen(level, base[0].offset(12, 0, 40), EntityTypes.ENDERMAN.create(level, EntitySpawnReason.COMMAND));
+				// The resident's home is its pen, so nothing draws it out.
+				BlockPos pen = base[0].offset(0, 0, 40);
+				penned[0] = pen(level, pen, () -> Nesting.spawnResident(level, pen, new NestLayout(NestKind.DEN, pen, 5L), null, level.getRandom()));
+				BlockPos plainPen = base[0].offset(12, 0, 40);
+				penned[1] = pen(level, plainPen, () -> {
+					Enderman plain = EntityTypes.ENDERMAN.create(level, EntitySpawnReason.COMMAND);
+					plain.snapTo(plainPen.getX() + 0.5, plainPen.getY(), plainPen.getZ() + 0.5, 0F, 0F);
+					plain.setPersistenceRequired();
+					level.addFreshEntity(plain);
+					return plain;
+				});
 			});
 			session.waitTicks(300);
 			session.onServer(server -> {
-				for (Resident r : strays) {
-					check(r.home().closerToCenterThan(r.position(), Resident.HOME_RANGE + 2),
-						"a resident that strayed is still " + Math.round(Math.sqrt(r.home().distToCenterSqr(r.position()))) + " blocks from home");
+				for (Enderman r : strays) {
+					BlockPos home = Stage.keeper(r).home();
+					check(home.closerToCenterThan(r.position(), Keeper.HOME_RANGE + 2),
+						"a resident that strayed is still " + Math.round(Math.sqrt(home.distToCenterSqr(r.position()))) + " blocks from home");
 				}
 				check(penned[1].getCarriedBlock() != null, "a plain enderman boxed in grass took none of it, so this tells nothing");
 				check(penned[0].getCarriedBlock() == null, "a resident took " + penned[0].getCarriedBlock());
@@ -76,15 +86,14 @@ public final class Residency implements FabricClientGameTest {
 	}
 
 	/** An enderman in a three-high box walled with grass all round, roofed over, out of the sky. */
-	private static Enderman pen(ServerLevel level, BlockPos at, Enderman enderman) {
+	private static Enderman pen(ServerLevel level, BlockPos at, java.util.function.Supplier<Enderman> put) {
 		for (BlockPos pos : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 3, 3))) {
 			boolean inside = Math.abs(pos.getX() - at.getX()) <= 0 && Math.abs(pos.getZ() - at.getZ()) <= 0
 				&& pos.getY() >= at.getY() && pos.getY() <= at.getY() + 2;
 			level.setBlock(pos, inside ? Blocks.AIR.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState(), 3);
 		}
+		Enderman enderman = put.get();
 		enderman.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
-		enderman.setPersistenceRequired();
-		level.addFreshEntity(enderman);
 		return enderman;
 	}
 
@@ -100,7 +109,7 @@ public final class Residency implements FabricClientGameTest {
 			nest[0] = Stage.build(level, NestKind.DEN, origin, 1234L);
 			snapshot(level, nest[0], before);
 			server.overworld().getGameRules().set(GameRules.MOB_GRIEFING, false, server);
-			Resident.useTripInterval(20);
+			Keeper.useTripInterval(20);
 		});
 		session.waitTicks(400);
 		session.onServer(server -> {
@@ -112,8 +121,14 @@ public final class Residency implements FabricClientGameTest {
 		session.onServer(server -> {
 			ServerLevel level = server.overworld();
 			int grown = changed(level, nest[0], before, false);
-			check(grown >= 3, "the nest grew by only " + grown + " blocks in 45 seconds of trips every second");
-			Resident.useTripInterval(Resident.TRIP_INTERVAL);
+			check(grown >= 3, "the nest grew by only " + grown + " blocks in 45 seconds of trips every second; residents "
+				+ level.getEntities(net.minecraft.world.entity.EntityTypes.ENDERMAN, Nesting::isResident).stream()
+					.map(r -> Math.round(Math.sqrt(nest[0].origin.distToCenterSqr(r.position()))) + " from home"
+						+ (Stage.keeper(r).isAway() ? ", away" : "") + (Stage.keeper(r).placing() != null ? ", placing" : "")
+						+ (r.getTarget() != null ? ", after " + r.getTarget().getType() : "") + ", holding " + r.getCarriedBlock())
+					.toList()
+				+ ", player " + Math.round(Math.sqrt(nest[0].origin.distToCenterSqr(session.player().position()))) + " away");
+			Keeper.useTripInterval(Keeper.TRIP_INTERVAL);
 		});
 	}
 

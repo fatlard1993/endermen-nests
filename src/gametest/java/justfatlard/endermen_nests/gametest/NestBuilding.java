@@ -11,7 +11,8 @@ import java.util.Set;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.NestPiece;
-import justfatlard.endermen_nests.resident.Resident;
+import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.EntityTypes;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -144,15 +145,25 @@ public final class NestBuilding implements FabricClientGameTest {
 
 	/** The residents the layout asks for, at home, holding something, staying put. */
 	private static void residents(ServerLevel level, NestLayout layout, String what) {
-		List<Resident> found = Stage.residents(level, layout);
+		List<Enderman> found = Stage.residents(level, layout);
 		check(found.size() == layout.residents.size(), what + " has " + found.size() + " residents, not " + layout.residents.size());
 		int least = layout.kind == NestKind.DEN ? 2 : 4;
 		check(found.size() >= least, what + " has only " + found.size() + " residents");
-		for (Resident r : found) {
-			check(layout.origin.equals(r.home()), what + "'s resident calls " + r.home() + " home");
-			check(r.isPersistenceRequired() && !r.removeWhenFarAway(10000), what + "'s resident would despawn");
+		for (Enderman r : found) {
+			check(layout.origin.equals(Stage.keeper(r).home()), what + "'s resident calls " + Stage.keeper(r).home() + " home");
+			check(r.isPersistenceRequired(), what + "'s resident would despawn");
 			check(r.getCarriedBlock() != null, what + "'s resident is holding nothing");
 			check(r.hasHome() && r.getHomePosition().equals(layout.origin), what + "'s resident has no home to keep to");
+		}
+		float grown = (float) layout.residents.size() / layout.population();
+		check(grown >= 0.5F && grown <= 0.7F, what + " is " + Math.round(grown * 100) + "% grown, not about 60%");
+		List<Enderman> young = Stage.babies(level, layout);
+		check(young.size() == layout.young.size() && !young.isEmpty(), what + " has " + young.size() + " young, not " + layout.young.size());
+		for (Enderman b : young) {
+			check(layout.origin.equals(Stage.keeper(b).home()) && b.hasHome(), what + "'s young one calls " + Stage.keeper(b).home() + " home");
+			check(b.isPersistenceRequired(), what + "'s young one would despawn");
+			check(b.getType() == EntityTypes.ENDERMAN, what + "'s young one is a " + b.getType() + ", not an enderman");
+			check(Math.abs(b.getBbHeight() - EntityTypes.ENDERMAN.getHeight() / 2) < 0.01, what + "'s young one is " + b.getBbHeight() + " tall");
 		}
 	}
 
@@ -164,6 +175,9 @@ public final class NestBuilding implements FabricClientGameTest {
 		NestKind kind = NestKind.WARREN;
 		long seed = 4242L;
 		NestLayout whole = Stage.build(level, kind, at, seed);
+		// Counted now: clearing the ground for the second one sends every enderman near it away.
+		int young = Stage.babies(level, whole).size();
+		int grown = Stage.residents(level, whole).size();
 		BlockPos elsewhere = at.offset(48, 0, 0);
 		NestLayout pieced = new NestLayout(kind, elsewhere, seed);
 		BoundingBox box = pieced.box();
@@ -192,7 +206,8 @@ public final class NestBuilding implements FabricClientGameTest {
 			BlockState b = level.getBlockState(pos.offset(dx, 0, 0));
 			check(a.equals(b), "built a chunk at a time, the warren has " + b + " where it has " + a + " built whole, at " + pos);
 		}
-		check(Stage.residents(level, whole).size() == Stage.residents(level, pieced).size(),
+		check(young > 0 && young == Stage.babies(level, pieced).size(), "a warren built chunk by chunk has different young");
+		check(grown > 0 && grown == Stage.residents(level, pieced).size(),
 			"built a chunk at a time, the warren has a different number of residents");
 	}
 }

@@ -1,7 +1,8 @@
 package justfatlard.endermen_nests.nest;
 
 import java.util.List;
-import justfatlard.endermen_nests.resident.Resident;
+import justfatlard.endermen_nests.resident.Nesting;
+import net.minecraft.world.entity.monster.Enderman;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
@@ -53,12 +54,12 @@ public final class HoardWatch {
 	 */
 	public static int caught(ServerLevel level, Player player, BlockPos pos) {
 		if (!player.canBeSeenAsEnemy() || !LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player)) return 0;
-		List<Resident> household = level.getEntitiesOfClass(Resident.class,
+		List<Enderman> household = level.getEntitiesOfClass(Enderman.class,
 			new AABB(pos).inflate(SIGHT + NEST_REACH),
-			r -> r.isAlive() && r.home() != null && r.home().closerThan(pos, NEST_REACH));
+			e -> e.isAlive() && Nesting.isResident(e) && Nesting.keeper(e).home().closerThan(pos, NEST_REACH));
 		boolean seen = household.stream().anyMatch(r -> r.closerThan(player, SIGHT) && r.hasLineOfSight(player));
 		if (!seen) return 0;
-		for (Resident resident : household) resident.angerAt(player);
+		for (Enderman resident : household) Nesting.keeper(resident).angerAt(player);
 		return household.size();
 	}
 }

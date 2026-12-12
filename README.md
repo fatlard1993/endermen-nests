@@ -24,7 +24,7 @@ As you come up on a nest you may catch a low murmur of endermen from somewhere a
 
 ## The residents
 
-A nesting enderman is an enderman in every way that matters: as strong, as quick to teleport, as dangerous to look in the eye. It differs in four ways:
+A nesting enderman is an ordinary enderman that happens to live at a nest: as strong, as quick to teleport, as dangerous to look in the eye. Living there, it behaves differently in four ways:
 
 - **It keeps close to home.** One that strays walks back, or blinks back from further off. It never wanders away for good and never despawns.
 - **It never takes a block.** A plain enderman picks up grass and sand and drops it somewhere else; a nesting one would be taking its own nest apart, so it doesn't.
@@ -54,6 +54,14 @@ What it pays is the End's sort of thing and the hoard's: ender pearls, chorus fr
 
 It ignores anything that is not a block, blocks nobody threw (not what falls out of a broken wall), and everything from somebody it is after. You need no pumpkin to barter: throwing isn't looking it in the eye. The pumpkin is for walking up to the hoard.
 
+## The young
+
+A nest is a family: about three grown endermen to every two young. The young are found nowhere else. A baby is an enderman too, drawn with a big head on a short little body (a plain enderman at half size to a player without Pandorical), and it never fights. Come near and they keep away from you, or blink off when you get too close. Left alone they play about the nest, chasing each other and blinking from place to place.
+
+A nest keeps its numbers. Two grown ones at home together now and then have a young one, while the nest is short of young; a young one takes three days (about an hour of play) to grow up, and then grows up only when the nest wants another grown one. Both go by the nest's split, so as it refills it stays near three to two the whole way, and it never grows past what it started with. Kill all but one and that one stays alone.
+
+Kill a young one and **the whole nest comes for you**, pumpkin or not. And it **bursts**: everybody within a few blocks of it is hurt, worst at its heart, and thrown up to eight blocks off, often into the air, to fall. You, your pet, the ground under your feet, the wall you were hiding behind all go somewhere else. Nothing is destroyed. Chests and the like stay where they are with everything in them, nobody is thrown out over the void, and with `mobGriefing` off only creatures are thrown.
+
 ## The loot
 
 - **A stash barrel**: what a packrat keeps. Ender pearls, flowers, saplings, seeds, mushrooms, berries and apples, gold and iron nuggets, amethyst, chorus fruit, a couple of emeralds, and now and then a lead, a compass, a clock, a name tag, a spyglass, a music disc or an enchanted book.
@@ -61,9 +69,9 @@ It ignores anything that is not a block, blocks nobody threw (not what falls out
 
 The barrels are ordinary loot containers: they carry a loot table and are rolled the first time somebody opens them. With [Loot Ender](https://github.com/fatlard1993/loot-ender) installed they are rolled per player like every other structure chest, so a second player through a nest still finds its hoard. Without it, the first player to open a barrel gets what is in it.
 
-## Spawn egg
+## Babies from an egg
 
-One for the nesting enderman, next to the enderman's in the creative menu. One from an egg has no nest: it barters, but has no walls to add to.
+There are no new mobs and no new spawn eggs. Use an enderman spawn egg on an enderman and out comes a baby, as an egg used on a zombie makes a baby zombie. It has no nest: it plays wherever it is, bursts if killed, and grows up in time into a plain enderman. Babies are never found anywhere but the nests otherwise.
 
 ## Pandorical
 

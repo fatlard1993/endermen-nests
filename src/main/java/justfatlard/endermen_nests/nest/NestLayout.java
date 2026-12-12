@@ -44,8 +44,18 @@ public final class NestLayout {
 	public final List<Chamber> chambers = new ArrayList<>();
 	public final List<Stash> stashes = new ArrayList<>();
 	public final List<BlockPos> residents = new ArrayList<>();
+	/** Where the young are, as many as make the household {@link #ADULTS} grown: never anywhere but a nest. */
+	public final List<BlockPos> young = new ArrayList<>();
+
+	/** The share of a household that is grown, the rest young; a nest breeds and grows back to it. */
+	public static final float ADULTS = 0.6F;
 	private final List<Tunnel> tunnels = new ArrayList<>();
 	private final BoundingBox box;
+
+	/** How many live here, grown and young, when the nest is as it should be. */
+	public int population() {
+		return residents.size() + young.size();
+	}
 
 	public NestLayout(NestKind kind, BlockPos origin, long seed) {
 		this.kind = kind;
@@ -63,6 +73,7 @@ public final class NestLayout {
 		stashes.add(new Stash(stash.above(), entrance, NestKind.DEN_HOARD));
 		residents.add(this.origin.relative(entrance.getClockWise()).above());
 		residents.add(this.origin.relative(entrance.getCounterClockWise()).above());
+		List<BlockPos> nursery = new ArrayList<>(List.of(this.origin.above(), this.origin.relative(back).above()));
 		if (kind == NestKind.DEN) {
 			if (roll(1) < 0.5) residents.add(this.origin.relative(entrance).above());
 		} else {
@@ -79,8 +90,11 @@ public final class NestLayout {
 				stashes.add(new Stash(center.relative(side, radius - 2).above(), side.getOpposite(),
 					i == treasure ? NestKind.WARREN_HOARD : NestKind.DEN_HOARD));
 				residents.add(center.relative(side.getClockWise()).above());
+				nursery.add(center.above());
 			}
 		}
+		int household = Math.round(residents.size() / ADULTS);
+		for (int i = 0; i < household - residents.size() && i < nursery.size(); i++) young.add(nursery.get(i));
 
 		int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE, top = 0;
 		for (Chamber c : chambers) {

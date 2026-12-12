@@ -20,6 +20,9 @@
 			"justfatlard.endermen_nests.EndermenNests"
 		]
 	},
+	"mixins": [
+		"endermen-nests-justfatlard.mixins.json"
+	],
 	"depends": {
 		"fabricloader": ">=${loaderVersion}",
 		"fabric-api": "${fabricApiVersion}",

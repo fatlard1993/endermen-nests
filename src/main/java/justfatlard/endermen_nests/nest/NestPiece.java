@@ -1,7 +1,7 @@
 package justfatlard.endermen_nests.nest;
 
 import justfatlard.endermen_nests.EndermenNests;
-import justfatlard.endermen_nests.resident.Residents;
+import justfatlard.endermen_nests.resident.Nesting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
@@ -107,11 +107,19 @@ public class NestPiece extends StructurePiece {
 			BlockPos at = layout.residents.get(i);
 			if (!chunkBB.isInside(at)) continue;
 			try {
-				Residents.spawn(level, at, layout, Stolen.carried(layout.roll(at.getX(), at.getY(), at.getZ(), 20)),
+				Nesting.spawnResident(level, at, layout, Stolen.carried(layout.roll(at.getX(), at.getY(), at.getZ(), 20)),
 					random);
 			} catch (Exception e) {
 				// A missing resident is a quieter nest, not a broken chunk.
 				EndermenNests.LOGGER.error("Could not place a resident at {}", at, e);
+			}
+		}
+		for (BlockPos at : layout.young) {
+			if (!chunkBB.isInside(at)) continue;
+			try {
+				Nesting.spawnBaby(level, at, layout, random);
+			} catch (Exception e) {
+				EndermenNests.LOGGER.error("Could not place a young enderman at {}", at, e);
 			}
 		}
 	}

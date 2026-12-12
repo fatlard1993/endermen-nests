@@ -2,12 +2,13 @@ package justfatlard.endermen_nests.gametest;
 
 import static justfatlard.endermen_nests.gametest.Stage.check;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
-import justfatlard.endermen_nests.resident.Resident;
-import justfatlard.endermen_nests.resident.Resident.Offer;
+import justfatlard.endermen_nests.resident.Keeper.Offer;
+import justfatlard.endermen_nests.resident.Keeper;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -18,6 +19,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,7 +42,7 @@ public final class Bartering implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		Smoke.run(context, Stage.MOD_ID, session -> {
 			judging();
-			Resident[] resident = new Resident[1];
+			Enderman[] resident = new Enderman[1];
 			ItemEntity[] thrown = new ItemEntity[2];
 			AABB[] around = new AABB[1];
 			NestLayout[] nest = new NestLayout[1];
@@ -52,9 +55,9 @@ public final class Bartering implements FabricClientGameTest {
 				player.getAbilities().invulnerable = true;
 				NestLayout layout = Stage.build(level, NestKind.DEN, player.blockPosition().offset(0, 40, -30), 31337L);
 				nest[0] = layout;
-				List<Resident> household = Stage.residents(level, layout);
+				List<Enderman> household = Stage.residents(level, layout);
 				resident[0] = household.getFirst();
-				for (Resident other : household) if (other != resident[0]) other.setNoAi(true);
+				for (Enderman other : household) if (other != resident[0]) other.setNoAi(true);
 				BlockPos spot = layout.origin.relative(layout.entrance, layout.kind.radius + 3).above();
 				for (BlockPos pos : BlockPos.betweenClosed(spot.offset(-4, -1, -4), spot.offset(4, -1, 4))) {
 					level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 3);
@@ -80,46 +83,56 @@ public final class Bartering implements FabricClientGameTest {
 			give(session, resident, thrown, new ItemStack(Items.GRASS_BLOCK, 3));
 			session.waitTicks(40);
 			session.onServer(server -> {
-				check(resident[0].isExamining() && resident[0].getCarriedBlock() != null
+				check(Stage.keeper(resident[0]).isExamining() && resident[0].getCarriedBlock() != null
 					&& resident[0].getCarriedBlock().is(Blocks.GRASS_BLOCK), "a resident did not take the grass: holding " + resident[0].getCarriedBlock());
 				check(thrown[0].getItem().getCount() == 2, "a resident took " + (3 - thrown[0].getItem().getCount()) + " of three grass blocks, not one");
-			});
-			session.waitTicks(Resident.EXAMINE + 20);
-			session.onServer(server -> {
-				List<ItemEntity> paid = paidOut(server.overworld(), around[0], resident[0]);
-				check(paid.isEmpty(), "a resident paid " + paid.stream().map(ItemEntity::getItem).toList() + " for grass it could have picked up itself");
+				// The rest of the stack, gone before the player can pick it back up and count it as pay.
 				thrown[0].discard();
 			});
-
-			// One it never could: taken, and paid for.
-			give(session, resident, thrown, new ItemStack(Items.COBBLESTONE, 3));
-			session.waitTicks(40 + Resident.EXAMINE + 20);
+			session.waitTicks(Keeper.EXAMINE + 20);
 			session.onServer(server -> {
-				check(thrown[0].getItem().getCount() == 2, "a resident took " + (3 - thrown[0].getItem().getCount()) + " of three cobblestone, not one");
-				List<ItemEntity> paid = paidOut(server.overworld(), around[0], resident[0]);
-				check(!paid.isEmpty(), "a resident took cobblestone and paid nothing");
-				check(!resident[0].wants(paid.getFirst()), "a resident would take back what it paid with");
+				List<ItemStack> paid = paidOut(server.overworld(), around[0], resident[0], session.player());
+				check(paid.isEmpty(), "a resident paid " + paid + " for grass it could have picked up itself; "
+					+ whereabouts(server.overworld(), resident[0]) + "; the player is at " + session.player().blockPosition());
+			});
+
+			// One it never could: taken, and paid for. A single one, so it has no second to come back for;
+			// the grass showed it takes one off a stack.
+			give(session, resident, thrown, new ItemStack(Items.COBBLESTONE));
+			session.waitTicks(40 + Keeper.EXAMINE + 20);
+			session.onServer(server -> {
+				check(!thrown[0].isAlive(), "a resident left the cobblestone lying");
+				List<ItemStack> paid = paidOut(server.overworld(), around[0], resident[0], session.player());
+				check(!paid.isEmpty(), "a resident took cobblestone and paid nothing; " + whereabouts(server.overworld(), resident[0]));
+				for (ItemEntity lying : lyingPaid(server.overworld(), around[0], resident[0])) {
+					check(!Stage.keeper(resident[0]).wants(lying), "a resident would take back what it paid with");
+				}
 				check(resident[0].getCarriedBlock() == null || !resident[0].getCarriedBlock().is(Blocks.COBBLESTONE),
 					"a resident is still holding the cobblestone it paid for");
-				for (ItemEntity item : paid) item.discard();
 				thrown[0].discard();
 			});
 
 			// One it covets: paid for, and set in the middle of its nest.
 			give(session, resident, thrown, new ItemStack(Items.AMETHYST_BLOCK));
-			session.waitTicks(40 + Resident.EXAMINE + 20);
+			session.waitTicks(40 + Keeper.EXAMINE + 20);
 			session.onServer(server -> {
 				ServerLevel level = server.overworld();
 				check(!thrown[0].isAlive(), "a resident left an amethyst block lying");
-				List<ItemEntity> paid = paidOut(level, around[0], resident[0]);
-				check(!paid.isEmpty(), "a resident took an amethyst block and paid nothing");
+				List<ItemStack> paid = paidOut(level, around[0], resident[0], session.player());
+				check(!paid.isEmpty(), "a resident took an amethyst block and paid nothing; " + whereabouts(level, resident[0]));
 				boolean kept = resident[0].getCarriedBlock() != null && resident[0].getCarriedBlock().is(Blocks.AMETHYST_BLOCK);
-				for (BlockPos pos : BlockPos.betweenClosed(nest[0].origin.offset(-1, 1, -1), nest[0].origin.offset(1, Resident.TREASURE_HEIGHT, 1))) {
+				for (BlockPos pos : BlockPos.betweenClosed(nest[0].origin.offset(-1, 1, -1), nest[0].origin.offset(1, Keeper.TREASURE_HEIGHT, 1))) {
 					kept |= level.getBlockState(pos).is(Blocks.AMETHYST_BLOCK);
 				}
 				check(kept, "a resident paid for an amethyst block and did not keep it, nor set it in the middle of its nest");
-				for (ItemEntity item : paid) item.discard();
 			});
+
+			// Busy setting the amethyst down, it takes nothing else; the chest waits until it is done.
+			boolean[] placing = {true};
+			for (int t = 0; t < 400 && placing[0]; t += 10) {
+				session.waitTicks(10);
+				session.onServer(server -> placing[0] = Stage.keeper(resident[0]).placing() != null);
+			}
 
 			// A chest, named: thrown straight back, whole and as it came.
 			chest[0] = new ItemStack(Items.CHEST, 2);
@@ -128,18 +141,36 @@ public final class Bartering implements FabricClientGameTest {
 			session.waitTicks(60);
 			session.onServer(server -> {
 				check(resident[0].getCarriedBlock() == null || !resident[0].getCarriedBlock().is(Blocks.CHEST), "a resident is holding a chest");
+				// Back on the ground from the resident, or already in the hands of whoever threw it.
 				List<ItemEntity> back = server.overworld().getEntitiesOfClass(ItemEntity.class, around[0],
 					item -> item.isAlive() && ItemStack.matches(item.getItem(), chest[0]));
-				check(back.size() == 1 && back.getFirst().getOwner() == resident[0],
-					"a thrown chest did not come back from the resident whole: " + back);
-				back.getFirst().discard();
+				Inventory hands = session.player().getInventory();
+				boolean caught = false;
+				for (int i = 0; i < hands.getContainerSize(); i++) caught |= ItemStack.matches(hands.getItem(i), chest[0]);
+				boolean thrownBack = back.size() == 1 && back.getFirst().getOwner() == resident[0];
+				if (thrownBack == caught) {
+					List<String> chests = server.overworld().getEntitiesOfClass(ItemEntity.class, resident[0].getBoundingBox().inflate(96),
+						item -> item.getItem().is(Items.CHEST)).stream()
+						.map(item -> item.getItem() + " from " + item.getOwner() + " at " + item.blockPosition()).toList();
+					check(false, "a thrown chest did not come back from the resident whole: " + back + "; chests about: " + chests
+						+ "; the player holds " + session.player().getInventory().countItem(Items.CHEST)
+						+ "; the resident is at " + resident[0].blockPosition() + " holding " + resident[0].getCarriedBlock()
+						+ ", examining " + Stage.keeper(resident[0]).isExamining() + ", thrown at " + thrown[0].blockPosition()
+						+ (thrown[0].isAlive() ? "" : " and gone"));
+				}
+				for (ItemEntity item : back) item.discard();
+				hands.clearContent();
 			});
 
 			// Somebody it is after: their cobblestone is left lying.
-			session.onServer(server -> resident[0].angerAt(session.player()));
+			// An invulnerable player is never anybody's enemy, so this one has to be merely unharmable.
+			session.onServer(server -> {
+				Stage.unharmable(session.player());
+				Stage.keeper(resident[0]).angerAt(session.player());
+			});
 			give(session, resident, thrown, new ItemStack(Items.COBBLESTONE, 3));
 			session.onServer(server -> {
-				check(!resident[0].wants(thrown[0]), "a resident would take a block from somebody it is after");
+				check(!Stage.keeper(resident[0]).wants(thrown[0]), "a resident would take a block from somebody it is after");
 				resident[0].setTarget(null);
 				resident[0].stopBeingAngry();
 				thrown[0].discard();
@@ -163,18 +194,43 @@ public final class Bartering implements FabricClientGameTest {
 			Map.entry(Items.CAKE, Offer.COVET), Map.entry(Items.REINFORCED_DEEPSLATE, Offer.COVET),
 			Map.entry(Items.APPLE, Offer.IGNORE), Map.entry(Items.DIAMOND, Offer.IGNORE));
 		expected.forEach((item, offer) -> {
-			Offer got = Resident.judge(new ItemStack(item));
+			Offer got = Keeper.judge(new ItemStack(item));
 			check(got == offer, "a resident makes " + got + " of " + item + ", not " + offer);
 		});
 	}
 
 	/** Throws a stack two blocks in front of the resident, as the player. */
-	private static void give(Smoke.Session session, Resident[] resident, ItemEntity[] thrown, ItemStack stack) {
-		session.onServer(server -> thrown[0] = drop(server.overworld(),
-			resident[0].blockPosition().relative(Direction.SOUTH, 2), stack, session.player()));
+	private static void give(Smoke.Session session, Enderman[] resident, ItemEntity[] thrown, ItemStack stack) {
+		session.onServer(server -> {
+			// Empty hands and no earlier payment lying about, so all that comes after is this deal's.
+			session.player().getInventory().clearContent();
+			for (ItemEntity old : server.overworld().getEntitiesOfClass(ItemEntity.class, resident[0].getBoundingBox().inflate(96),
+					item -> item.getOwner() == resident[0])) old.discard();
+			thrown[0] = drop(server.overworld(), resident[0].blockPosition().relative(Direction.SOUTH, 2), stack, session.player());
+		});
 	}
 
-	private static List<ItemEntity> paidOut(ServerLevel level, AABB around, Resident resident) {
+	/** What a resident is up to and every item about it, for a failure to say. */
+	private static String whereabouts(ServerLevel level, Enderman resident) {
+		List<String> items = level.getEntitiesOfClass(ItemEntity.class, resident.getBoundingBox().inflate(96), ItemEntity::isAlive).stream()
+			.map(item -> item.getItem() + " from " + item.getOwner() + " at " + item.blockPosition()).toList();
+		return "the resident is at " + resident.blockPosition() + " holding " + resident.getCarriedBlock() + ", examining "
+			+ Stage.keeper(resident).isExamining() + ", after " + resident.getTarget() + "; items about: " + items;
+	}
+
+	/**
+	 * What a resident has paid since the last {@link #give}: thrown toward the player, so lying about
+	 * or already picked up by them.
+	 */
+	private static List<ItemStack> paidOut(ServerLevel level, AABB around, Enderman resident, ServerPlayer player) {
+		List<ItemStack> paid = new ArrayList<>();
+		for (ItemEntity item : lyingPaid(level, around, resident)) paid.add(item.getItem());
+		Inventory hands = player.getInventory();
+		for (int i = 0; i < hands.getContainerSize(); i++) if (!hands.getItem(i).isEmpty()) paid.add(hands.getItem(i));
+		return paid;
+	}
+
+	private static List<ItemEntity> lyingPaid(ServerLevel level, AABB around, Enderman resident) {
 		return level.getEntitiesOfClass(ItemEntity.class, around, item -> item.isAlive() && item.getOwner() == resident);
 	}
 

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Draw the nesting enderman's spawn egg and the mod's icon, from vanilla's own textures.
+"""Draw the mod's icon, from vanilla's own textures.
 
-The egg is vanilla's enderman egg with a clod of grass and dirt on top: something stolen, carried home.
 The icon is a nest on a 16x16 grid scaled up eight times, never smoothed: a dome cut pixel for pixel
 from vanilla's grass, dirt, sand, moss, clay, gravel and pumpkin, on End stone, a dark doorway with an enderman's purple eyes in
 it, against the End's sky.
@@ -138,17 +137,6 @@ def mix(a, b, t):
     return tuple(round(a[i] * (1 - t) + b[i] * t) for i in range(3)) + (255,)
 
 
-def egg(jar):
-    """Vanilla's enderman egg, a clod of grass on dirt sat on its top."""
-    rows = [list(r) for r in vanilla(jar, "item/enderman_spawn_egg.png")]
-    grass = vanilla(jar, "block/grass_block_side.png")
-    top = min(y for y, row in enumerate(rows) if any(px[3] for px in row))
-    for y in range(top, top + 4):
-        for x, px in enumerate(rows[y]):
-            if px[3]:
-                rows[y][x] = (*grass[y - top][x][:3], 255)
-    return rows
-
 
 # The icon ---------------------------------------------------------------------------------------
 
@@ -216,9 +204,8 @@ def icon(jar):
 
 def main():
     jar = find_jar()
-    write_png(os.path.join(ASSETS, "textures/item/resident_spawn_egg.png"), egg(jar))
     write_png(os.path.join(ASSETS, "icon.png"), icon(jar))
-    print("wrote the egg and the icon")
+    print("wrote the icon")
 
 
 if __name__ == "__main__":

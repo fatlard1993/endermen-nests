@@ -1,10 +1,12 @@
 package justfatlard.endermen_nests.gametest;
 
+import java.util.List;
+
 import justfatlard.endermen_nests.EndermenNests;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.NestPiece;
-import justfatlard.endermen_nests.resident.Resident;
+import justfatlard.endermen_nests.resident.Nesting;
 import justfatlard.pandorical.gametest.Pictures;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -13,17 +15,22 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.phys.AABB;
@@ -68,7 +75,10 @@ public final class Showcase implements FabricClientGameTest {
 			Vec3 spot = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.kind.radius + 3));
 			server.runOnServer(s -> {
 				ServerLevel end = s.getLevel(Level.END);
-				Resident resident = end.getEntitiesOfClass(Resident.class, AABB.of(den.box()).inflate(8)).getFirst();
+				List<Enderman> residents = end.getEntitiesOfClass(Enderman.class, AABB.of(den.box()).inflate(8), Nesting::isResident);
+				if (residents.isEmpty()) throw new AssertionError("the den at " + den.origin + " has no residents to barter with; endermen about: "
+					+ end.getEntitiesOfClass(Enderman.class, AABB.of(den.box()).inflate(64)).stream().map(e -> e.blockPosition().toShortString()).toList());
+				Enderman resident = residents.getFirst();
 				resident.setNoAi(false);
 				resident.snapTo(spot.x + 1.5, spot.y + 1, spot.z, 0F, 0F);
 				ItemEntity grass = new ItemEntity(end, spot.x, spot.y + 1.2, spot.z, new ItemStack(Items.GRASS_BLOCK, 4), 0, 0, 0);
@@ -110,10 +120,23 @@ public final class Showcase implements FabricClientGameTest {
 					end.getStructureTemplateManager(), end.getSeed(), chunk, end, biome -> structure.value().biomes().contains(biome));
 				if (start == null || start.getPieces().isEmpty() || found++ < skip) continue;
 				NestLayout layout = ((NestPiece) start.getPieces().getFirst()).layout();
-				s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
-					"execute in minecraft:the_end run place structure %s %d %d %d".formatted(
-						EndermenNests.id(kind.id), layout.origin.getX(), layout.origin.getY(), layout.origin.getZ()));
-				for (Resident r : end.getEntitiesOfClass(Resident.class, AABB.of(layout.box()).inflate(8))) r.setNoAi(true);
+				// Placed as found, chunk by chunk, as the place command does: the command sites a nest
+				// afresh for whatever chunk it is pointed at, which need not come out the same.
+				BoundingBox box = start.getBoundingBox();
+				ChunkPos.rangeClosed(new ChunkPos(SectionPos.blockToSectionCoord(box.minX()), SectionPos.blockToSectionCoord(box.minZ())),
+					new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()), SectionPos.blockToSectionCoord(box.maxZ()))).forEach(at -> {
+					end.getChunk(at.x(), at.z());
+					start.placeInChunk(end, end.structureManager(), generator, end.getRandom(),
+						new BoundingBox(at.getMinBlockX(), end.getMinY(), at.getMinBlockZ(), at.getMaxBlockX(), end.getMaxY(), at.getMaxBlockZ()), at);
+				});
+				int built = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(layout.box().minX(), layout.box().minY(), layout.box().minZ(),
+						layout.box().maxX(), layout.box().maxY(), layout.box().maxZ())) {
+					BlockState state = end.getBlockState(pos);
+					if (!state.isAir() && !state.is(Blocks.END_STONE)) built++;
+				}
+				if (built == 0) throw new AssertionError("no " + kind.id + " was built at " + layout.origin);
+				for (Enderman r : end.getEntitiesOfClass(Enderman.class, AABB.of(layout.box()).inflate(8))) r.setNoAi(true);
 				return layout;
 			}
 			throw new AssertionError("no " + kind.id + " anywhere near");

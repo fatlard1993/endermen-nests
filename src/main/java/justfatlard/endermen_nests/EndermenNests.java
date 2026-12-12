@@ -2,7 +2,7 @@ package justfatlard.endermen_nests;
 
 import justfatlard.endermen_nests.nest.HoardWatch;
 import justfatlard.endermen_nests.nest.Nests;
-import justfatlard.endermen_nests.resident.Residents;
+import justfatlard.endermen_nests.resident.Nesting;
 import net.fabricmc.api.ModInitializer;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -23,7 +23,7 @@ public class EndermenNests implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
-		Residents.register();
+		Nesting.register();
 		Nests.register();
 		HoardWatch.register();
 	}

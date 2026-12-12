@@ -4,7 +4,9 @@ import java.util.List;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.NestPiece;
-import justfatlard.endermen_nests.resident.Resident;
+import justfatlard.endermen_nests.resident.Keeper;
+import justfatlard.endermen_nests.resident.Nesting;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -44,7 +46,7 @@ final class Stage {
 	}
 
 	static void clear(ServerLevel level, BoundingBox box) {
-		for (Resident r : level.getEntitiesOfClass(Resident.class, AABB.of(box).inflate(40))) r.discard();
+		for (Enderman e : level.getEntitiesOfClass(Enderman.class, AABB.of(box).inflate(40))) e.discard();
 		for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
 			if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
 		}
@@ -60,7 +62,18 @@ final class Stage {
 		player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 20 * 60 * 10, 4, false, false));
 	}
 
-	static List<Resident> residents(ServerLevel level, NestLayout layout) {
-		return level.getEntitiesOfClass(Resident.class, AABB.of(layout.box()).inflate(4));
+	/** The grown endermen of a nest. */
+	static List<Enderman> residents(ServerLevel level, NestLayout layout) {
+		return level.getEntitiesOfClass(Enderman.class, AABB.of(layout.box()).inflate(4), Nesting::isResident);
+	}
+
+	static List<Enderman> babies(ServerLevel level, NestLayout layout) {
+		return level.getEntitiesOfClass(Enderman.class, AABB.of(layout.box()).inflate(4), Nesting::isBaby);
+	}
+
+	static Keeper keeper(Enderman enderman) {
+		Keeper keeper = Nesting.keeper(enderman);
+		check(keeper != null, "an enderman has no keeper");
+		return keeper;
 	}
 }
