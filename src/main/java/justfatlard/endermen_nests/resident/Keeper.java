@@ -653,6 +653,7 @@ public final class Keeper {
 	private final class TakeOffering extends Goal {
 		private @Nullable ItemEntity offering;
 		private int trying;
+		private int untilLook;
 
 		TakeOffering() {
 			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -661,8 +662,11 @@ public final class Keeper {
 		@Override
 		public boolean canUse() {
 			// Never while bringing something home: what it took next would take the place of what it carries.
-			if (nest() == null || self.getTarget() != null || examining > 0 || away > 0 || placing != null
-					|| self.tickCount % 10 != 0) return false;
+			if (nest() == null || self.getTarget() != null || examining > 0 || away > 0 || placing != null) return false;
+			// A countdown, not the tick count: a mob's goals are offered a start only every other tick,
+			// odd or even by its id, and a test of tickCount % 10 never comes round for half of them.
+			if (--untilLook > 0) return false;
+			untilLook = reducedTickDelay(10);
 			List<ItemEntity> near = self.level().getEntitiesOfClass(ItemEntity.class, self.getBoundingBox().inflate(BARTER_REACH), Keeper.this::wants);
 			if (near.isEmpty()) return false;
 			near.sort((a, b) -> Double.compare(self.distanceToSqr(a), self.distanceToSqr(b)));
