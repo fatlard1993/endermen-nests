@@ -31,18 +31,30 @@ final class Stage {
 	 * nothing of any earlier nest left in its way.
 	 */
 	static NestLayout build(ServerLevel level, NestKind kind, BlockPos origin, long seed) {
-		NestLayout layout = new NestLayout(kind, origin, seed);
+		return build(level, kind, origin, seed, 0);
+	}
+
+	/** On an island {@code depth} deep under the floor, as siting measures it; 0 for one as deep as the foundation, not known to the nest. */
+	static NestLayout build(ServerLevel level, NestKind kind, BlockPos origin, long seed, int depth) {
+		NestLayout layout = new NestLayout(kind, origin, seed, Integer.MAX_VALUE, depth);
+		island(level, layout);
+		new NestPiece(layout).postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(),
+			RandomSource.create(seed), layout.box(), ChunkPos.containing(origin), origin);
+		return layout;
+	}
+
+	/** A flat island under a nest, cleared above: as deep as the layout knows it is, or as the foundation reaches. */
+	static void island(ServerLevel level, NestLayout layout) {
 		BoundingBox box = layout.box();
+		BlockPos origin = layout.origin;
 		clear(level, box.inflatedBy(6));
 		// An island as worldgen finds one: the floor is the ground's top block, and there is ground under
 		// it as deep as the foundation, which only fills air down to it.
-		for (BlockPos pos : BlockPos.betweenClosed(box.minX() - 4, origin.getY() - NestLayout.FOUNDATION, box.minZ() - 4,
+		int depth = layout.depth > 0 ? layout.depth : NestLayout.FOUNDATION;
+		for (BlockPos pos : BlockPos.betweenClosed(box.minX() - 4, origin.getY() - depth, box.minZ() - 4,
 				box.maxX() + 4, origin.getY(), box.maxZ() + 4)) {
 			level.setBlock(pos, Blocks.END_STONE.defaultBlockState(), 3);
 		}
-		new NestPiece(layout).postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(),
-			RandomSource.create(seed), box, ChunkPos.containing(origin), origin);
-		return layout;
 	}
 
 	static void clear(ServerLevel level, BoundingBox box) {

@@ -7,7 +7,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
@@ -55,12 +57,13 @@ public class NestStructure extends Structure {
 		if (floor < MIN_FLOOR) return Optional.empty();
 
 		long seed = context.random().nextLong();
-		NestLayout plan = new NestLayout(kind, new BlockPos(x, floor, z), seed);
+		int depth = depth(context, x, z, floor);
+		NestLayout plan = new NestLayout(kind, new BlockPos(x, floor, z), seed, Integer.MAX_VALUE, depth);
 		Map<Long, Integer> tops = new HashMap<>();
 		int rooms = 0;
 		while (rooms < plan.chambers.size() && grounded(context, plan, rooms, floor, tops)) rooms++;
 		if (rooms < (kind == NestKind.WARREN ? LEAST_WARREN : 1)) return Optional.empty();
-		NestLayout layout = rooms == plan.chambers.size() ? plan : new NestLayout(kind, plan.origin, seed, rooms);
+		NestLayout layout = rooms == plan.chambers.size() ? plan : new NestLayout(kind, plan.origin, seed, rooms, depth);
 		return Optional.of(new GenerationStub(layout.origin, builder -> builder.addPiece(new NestPiece(layout))));
 	}
 
@@ -77,6 +80,17 @@ public class NestStructure extends Structure {
 			}
 		}
 		return true;
+	}
+
+	/** How far the island goes down under a floor: to its underside, the last solid block before the void. */
+	private static int depth(GenerationContext context, int x, int z, int floor) {
+		NoiseColumn column = context.chunkGenerator().getBaseColumn(x, z, context.heightAccessor(), context.randomState());
+		for (int y = floor - 1; y > context.heightAccessor().getMinY(); y--) {
+			// Null is the dimension's default block, end stone: the column is only air where it is void.
+			BlockState state = column.getBlock(y);
+			if (state != null && state.isAir()) return floor - y - 1;
+		}
+		return 0;
 	}
 
 	private static int top(GenerationContext context, int x, int z) {

@@ -62,7 +62,7 @@ public final class HoardWatch {
 	public static int caught(ServerLevel level, Player player, BlockPos pos) {
 		if (!player.canBeSeenAsEnemy() || !LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player)) return 0;
 		List<Enderman> household = level.getEntitiesOfClass(Enderman.class,
-			new AABB(pos).inflate(SIGHT + NestLayout.MAX_REACH * 2),
+			new AABB(pos).inflate(SIGHT + NestLayout.FARTHEST * 2),
 			e -> e.isAlive() && Nesting.isResident(e) && belongs(Nesting.keeper(e), pos));
 		boolean seen = household.stream().anyMatch(r -> r.closerThan(player, SIGHT) && r.hasLineOfSight(player));
 		if (!seen) return 0;

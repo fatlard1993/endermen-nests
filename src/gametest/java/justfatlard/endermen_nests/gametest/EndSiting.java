@@ -6,6 +6,11 @@ import justfatlard.endermen_nests.EndermenNests;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.NestPiece;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -26,7 +31,9 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 /**
  * Where nests go, as the End's own generator places them: on the outer islands and never on the
  * dragon's island, on land, with every column of the footprint finding the island within reach of
- * its foundation, so no part of a nest hangs over the void; and the same chunk gives the same nest.
+ * its foundation, so no part of a nest at its floor's level hangs over the void; with the island's
+ * depth under the hall measured to its underside, which the deepest rooms hang below; and the same
+ * chunk gives the same nest.
  */
 public final class EndSiting implements FabricClientGameTest {
 
@@ -41,6 +48,9 @@ public final class EndSiting implements FabricClientGameTest {
 
 				int nests = 0;
 				int tried = 0;
+				List<Integer> depths = new ArrayList<>();
+				int lower = 0;
+				int hanging = 0;
 				for (int i = 0; i < 400; i++) {
 					double angle = i * 2.39996;
 					int distance = 1100 + (i * 37) % 2200;
@@ -51,6 +61,12 @@ public final class EndSiting implements FabricClientGameTest {
 					nests++;
 					NestLayout layout = ((NestPiece) start.getPieces().getFirst()).layout();
 					grounded(end, layout, kind.id + " at " + layout.origin);
+					underside(end, layout, kind.id + " at " + layout.origin);
+					depths.add(layout.depth);
+					for (NestLayout.Chamber c : layout.chambers) {
+						if (layout.hangs(c)) hanging++;
+						else if (c.center().getY() < layout.origin.getY()) lower++;
+					}
 					StructureStart again = generate(end, structure, chunk);
 					NestLayout twice = ((NestPiece) again.getPieces().getFirst()).layout();
 					check(twice.origin.equals(layout.origin) && twice.seed == layout.seed,
@@ -58,6 +74,8 @@ public final class EndSiting implements FabricClientGameTest {
 				}
 				// The outer islands are mostly void: a fair few tries land, never all of them.
 				check(nests >= 10 && nests < tried, kind.id + "s sat down on " + nests + " of " + tried + " outer chunks");
+				Collections.sort(depths);
+				EndermenNests.LOGGER.info("{}s on islands {} deep under the hall: {} chambers dug lower, {} hanging", kind.id, depths, lower, hanging);
 
 				for (int x = -30; x <= 30; x += 3) {
 					for (int z = -30; z <= 30; z += 3) {
@@ -67,6 +85,18 @@ public final class EndSiting implements FabricClientGameTest {
 				}
 			}
 		}));
+	}
+
+	/** The island goes down {@code depth} blocks under the hall's floor and no further. */
+	private static void underside(ServerLevel end, NestLayout layout, String what) {
+		NoiseColumn column = end.getChunkSource().getGenerator().getBaseColumn(layout.origin.getX(), layout.origin.getZ(), end,
+			end.getChunkSource().randomState());
+		int bottom = layout.origin.getY() - layout.depth;
+		// The column holds null for the default block, end stone.
+		BlockState under = column.getBlock(bottom);
+		BlockState past = column.getBlock(bottom - 1);
+		check(layout.depth > 0 && (under == null || !under.isAir()) && past != null && past.isAir(),
+			what + " takes its island to be " + layout.depth + " deep, but it has " + under + " at its underside and " + past + " under that");
 	}
 
 	/** Under every column of the footprint the island is no deeper than the foundation reaches. */

@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 /**
  * One whole nest, as a single structure piece: its {@link NestLayout} is rebuilt from the kind, the
- * origin, the seed and how many of its chambers were dug, which is all the piece saves.
+ * origin, the seed, how many of its chambers were dug and how deep its island is, which is all the piece saves.
  */
 public class NestPiece extends StructurePiece {
 
@@ -30,6 +30,7 @@ public class NestPiece extends StructurePiece {
 	private static final String TAG_Y = "Y";
 	private static final String TAG_Z = "Z";
 	private static final String TAG_ROOMS = "Rooms";
+	private static final String TAG_DEPTH = "Depth";
 
 	private final NestLayout layout;
 
@@ -42,7 +43,7 @@ public class NestPiece extends StructurePiece {
 		super(Nests.NEST_PIECE, tag);
 		this.layout = new NestLayout(NestKind.byId(tag.getStringOr(TAG_KIND, NestKind.DEN.id)),
 			new BlockPos(tag.getIntOr(TAG_X, 0), tag.getIntOr(TAG_Y, 64), tag.getIntOr(TAG_Z, 0)),
-			tag.getLongOr(TAG_SEED, 0L), tag.getIntOr(TAG_ROOMS, Integer.MAX_VALUE));
+			tag.getLongOr(TAG_SEED, 0L), tag.getIntOr(TAG_ROOMS, Integer.MAX_VALUE), tag.getIntOr(TAG_DEPTH, 0));
 	}
 
 	public NestLayout layout() {
@@ -57,27 +58,27 @@ public class NestPiece extends StructurePiece {
 		tag.putInt(TAG_Y, layout.origin.getY());
 		tag.putInt(TAG_Z, layout.origin.getZ());
 		tag.putInt(TAG_ROOMS, layout.rooms);
+		tag.putInt(TAG_DEPTH, layout.depth);
 	}
 
 	@Override
 	public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
 			RandomSource random, BoundingBox chunkBB, ChunkPos chunkPos, BlockPos referencePos) {
 		BoundingBox box = layout.box();
-		int floorY = layout.origin.getY();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int x = Math.max(box.minX(), chunkBB.minX()); x <= Math.min(box.maxX(), chunkBB.maxX()); x++) {
 			for (int z = Math.max(box.minZ(), chunkBB.minZ()); z <= Math.min(box.maxZ(), chunkBB.maxZ()); z++) {
-				if (layout.footprint(x, z)) {
-					for (int y = floorY - 1; y >= floorY - NestLayout.FOUNDATION; y--) {
+				for (int[] under : layout.foundations(x, z)) {
+					for (int y = under[0] - 1; y >= under[0] - under[1]; y--) {
 						pos.set(x, y, z);
 						if (!level.getBlockState(pos).isAir()) break;
-						level.setBlock(pos, Stolen.floor(layout.roll(x, y, z, 10)), 2);
+						level.setBlock(pos, held(level, pos, Stolen.floor(layout.roll(x, y, z, 10))), 2);
 					}
 				}
-				for (int y = floorY; y <= box.maxY(); y++) {
+				for (int y = box.minY() + NestLayout.FOUNDATION; y <= box.maxY(); y++) {
 					pos.set(x, y, z);
 					switch (layout.cell(x, y, z)) {
-						case FLOOR -> level.setBlock(pos, Stolen.floor(layout.roll(x, y, z, 10)), 2);
+						case FLOOR -> level.setBlock(pos, held(level, pos, Stolen.floor(layout.roll(x, y, z, 10))), 2);
 						case SHELL -> {
 							BlockState wall = Stolen.wall(layout.roll(x, y, z, 11));
 							// Sand and gravel only where the wall below holds them up, or the roof rains down.
@@ -126,13 +127,17 @@ public class NestPiece extends StructurePiece {
 		}
 	}
 
+	/** Gravel only on something: over air, out under the island, it is coarse dirt, or it falls. */
+	private static BlockState held(WorldGenLevel level, BlockPos pos, BlockState state) {
+		return state.getBlock() instanceof FallingBlock && level.getBlockState(pos.below()).isAir() ? Blocks.COARSE_DIRT.defaultBlockState() : state;
+	}
+
 	/**
 	 * Inside a chamber: air, but along the foot of the walls, away from the way in and the tunnels and
 	 * clear of the stashes, now and then something kept: a flower, a mushroom, a pumpkin.
 	 */
 	private BlockState room(int x, int y, int z) {
 		BlockState air = Blocks.AIR.defaultBlockState();
-		if (y != layout.origin.getY() + 1) return air;
 		if (layout.cell(x, y - 1, z) != NestLayout.Cell.FLOOR) return air;
 		boolean byWall = false;
 		for (int[] step : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {

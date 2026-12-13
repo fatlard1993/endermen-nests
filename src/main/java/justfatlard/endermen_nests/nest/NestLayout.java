@@ -25,6 +25,12 @@ import org.jspecify.annotations.Nullable;
  * off each other, each down a walled, roofed tunnel from the one it was dug from, out to
  * {@link #MAX_REACH}. Its plan is laid out whole and in the order it was dug, so a warren too big for
  * its island is the same warren with its last rooms left undug ({@link #rooms}).
+ *
+ * <p>A chamber's {@link Chamber#center} is the middle of its own floor. Some rooms are dug lower than
+ * the one they lead off, down a ramp that drops no more than a block a block, so an enderman walks
+ * it: into the island, and where the island's thickness under the hall is known ({@link #depth}), on
+ * down through it and out of its underside, where the last rooms hang below the island on a
+ * tapering plug of earth.
  */
 public final class NestLayout {
 
@@ -34,6 +40,10 @@ public final class NestLayout {
 	static final int HEADROOM = 4;
 	/** How far from the middle any part of a warren reaches, so a nest stays in a structure's reach. */
 	public static final int MAX_REACH = 44;
+	/** How far under the hall's floor a room's floor may go. */
+	public static final int MAX_DEPTH = 40;
+	/** How far from the hall's middle any part of a nest can be, across and down together. */
+	public static final int FARTHEST = (int) Math.ceil(Math.hypot(MAX_REACH, MAX_DEPTH + 10));
 
 	public enum Cell { OUTSIDE, FLOOR, SHELL, ROOM, PASSAGE }
 
@@ -42,7 +52,35 @@ public final class NestLayout {
 	/** A stash barrel, where it stands, which way it opens, and the hoard it holds. */
 	public record Stash(BlockPos pos, Direction facing, ResourceKey<LootTable> loot) {}
 
-	private record Tunnel(int ax, int az, int bx, int bz) {}
+	/**
+	 * A straight run from the middle of one chamber's floor to the middle of another's, level along
+	 * each room and sloping between them, from a block inside the first one's wall ({@code from})
+	 * to a block inside the second one's ({@code to}), counted along its length.
+	 */
+	private record Tunnel(int ax, int ay, int az, int bx, int by, int bz, int from, int to) {
+		int length() {
+			return Math.abs(bx - ax) + Math.abs(bz - az);
+		}
+
+		/** How far along the run a column is, or -1 off its ends. */
+		int along(int x, int z) {
+			int length = length();
+			int at = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / Math.max(1, length);
+			return at < 0 || at > length ? -1 : at;
+		}
+
+		/** How far off the run's middle line a column is. */
+		int off(int x, int z) {
+			return Math.abs((x - ax) * Integer.signum(bz - az) - (z - az) * Integer.signum(bx - ax));
+		}
+
+		/** The run's floor at that far along it. */
+		int floor(int at) {
+			if (at <= from) return ay;
+			if (at >= to) return by;
+			return ay + Math.round((float) (by - ay) * (at - from) / (to - from));
+		}
+	}
 
 	/** A chamber of the plan, the one it was dug from (-1 for the main hall), and which way. */
 	private record Dug(Chamber chamber, int from, @Nullable Direction way) {}
@@ -52,6 +90,8 @@ public final class NestLayout {
 	public final long seed;
 	/** How many of its planned chambers were dug: the main hall and as many of the rest as fit. */
 	public final int rooms;
+	/** How far the island goes down under the hall's floor; 0 where that is not known, and no room is dug out of its underside. */
+	public final int depth;
 	public final Direction entrance;
 	public final List<Chamber> chambers = new ArrayList<>();
 	public final List<Stash> stashes = new ArrayList<>();
@@ -69,16 +109,17 @@ public final class NestLayout {
 		return residents.size() + young.size();
 	}
 
-	/** The whole plan. */
+	/** The whole plan, on an island of no known depth. */
 	public NestLayout(NestKind kind, BlockPos origin, long seed) {
-		this(kind, origin, seed, Integer.MAX_VALUE);
+		this(kind, origin, seed, Integer.MAX_VALUE, 0);
 	}
 
-	/** The plan dug as far as its first {@code rooms} chambers. */
-	public NestLayout(NestKind kind, BlockPos origin, long seed, int rooms) {
+	/** The plan dug as far as its first {@code rooms} chambers, on an island {@code depth} deep under the hall. */
+	public NestLayout(NestKind kind, BlockPos origin, long seed, int rooms, int depth) {
 		this.kind = kind;
 		this.origin = origin.immutable();
 		this.seed = seed;
+		this.depth = Math.max(0, depth);
 		this.entrance = Direction.Plane.HORIZONTAL.getRandomDirection(net.minecraft.util.RandomSource.create(seed));
 		Direction back = entrance.getOpposite();
 
@@ -102,7 +143,9 @@ public final class NestLayout {
 			Chamber room = dug.chamber();
 			Chamber from = plan.get(dug.from()).chamber();
 			chambers.add(room);
-			tunnels.add(new Tunnel(from.center().getX(), from.center().getZ(), room.center().getX(), room.center().getZ()));
+			int length = from.center().distManhattan(room.center()) - Math.abs(from.center().getY() - room.center().getY());
+			tunnels.add(new Tunnel(from.center().getX(), from.center().getY(), from.center().getZ(),
+				room.center().getX(), room.center().getY(), room.center().getZ(), from.radius() - 1, length - room.radius() + 1));
 			// Off both of the room's middle lines, where no tunnel in or out runs.
 			if (roll(500 + i) < 0.5) {
 				stashes.add(new Stash(room.center().relative(dug.way(), 2).relative(dug.way().getClockWise(), 2).above(),
@@ -114,15 +157,17 @@ public final class NestLayout {
 		int household = Math.round(residents.size() / ADULTS);
 		for (int i = 0; i < household - residents.size() && i < nursery.size(); i++) young.add(nursery.get(i));
 
-		int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE, top = 0;
+		int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+		int bottom = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
 		for (Chamber c : chambers) {
 			minX = Math.min(minX, c.center.getX() - c.radius - 1 - GROWTH);
 			maxX = Math.max(maxX, c.center.getX() + c.radius + 1 + GROWTH);
 			minZ = Math.min(minZ, c.center.getZ() - c.radius - 1 - GROWTH);
 			maxZ = Math.max(maxZ, c.center.getZ() + c.radius + 1 + GROWTH);
-			top = Math.max(top, c.height);
+			bottom = Math.min(bottom, c.center.getY());
+			top = Math.max(top, c.center.getY() + c.height);
 		}
-		box = new BoundingBox(minX, origin.getY() - FOUNDATION, minZ, maxX, origin.getY() + top + HEADROOM, maxZ);
+		box = new BoundingBox(minX, bottom - FOUNDATION, minZ, maxX, top + HEADROOM, maxZ);
 	}
 
 	/**
@@ -130,7 +175,9 @@ public final class NestLayout {
 	 * warren is a hall of radius 6 to 8 and 2 to 14 rooms of radius 4 or 5 beyond it, most warrens at
 	 * the small end: each room dug a block to three past the shell of one already there, along one of
 	 * its sides, never back the way it came, never across the way in, and clear of every other room
-	 * and tunnel.
+	 * and tunnel. A third of the rooms dug off one at the hall's level, and most dug off one already
+	 * below it, go 3 to 8 lower, as far again from it as they go down, so the ramp to them is never
+	 * steeper than a block a block: no lower than {@link #deepest}.
 	 */
 	private List<Dug> plan() {
 		List<Dug> plan = new ArrayList<>();
@@ -146,12 +193,24 @@ public final class NestLayout {
 			if (from == 0 && way == entrance) continue;
 			if (parent.way() != null && way == parent.way().getOpposite()) continue;
 			int radius = 4 + (int) (roll(300 + attempt) * 2);
-			int gap = 1 + (int) (roll(400 + attempt) * 3);
-			BlockPos center = parent.chamber().center().relative(way, parent.chamber().radius() + radius + gap + 1);
+			int above = parent.chamber().center().getY();
+			double down = above == origin.getY() ? 0.33 : depth > 0 ? 0.75 : 0.5;
+			int drop = roll(600 + attempt) < down ? 3 + (int) (roll(700 + attempt) * 6) : 0;
+			if (above - drop < deepest()) drop = 0;
+			int gap = drop > 0 ? drop : 1 + (int) (roll(400 + attempt) * 3);
+			BlockPos center = parent.chamber().center().relative(way, parent.chamber().radius() + radius + gap + 1).below(drop);
 			Chamber room = new Chamber(center, radius, radius + 2);
 			if (fits(plan, from, room)) plan.add(new Dug(room, from, way));
 		}
 		return plan;
+	}
+
+	/**
+	 * How low a room's floor may go: ten under the island's underside where its depth is known, so
+	 * the deepest rooms hang below it, and twelve under the hall otherwise; never past {@link #MAX_DEPTH}.
+	 */
+	private int deepest() {
+		return origin.getY() - Math.min(MAX_DEPTH, depth > 0 ? depth + 10 : 12);
 	}
 
 	/** Whether a room dug off {@code from} keeps clear of the rest of the plan and of the way in. */
@@ -196,6 +255,10 @@ public final class NestLayout {
 		return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
 	}
 
+	private static double distance(BlockPos a, BlockPos b) {
+		return Math.sqrt(a.distSqr(b));
+	}
+
 	/** The main hall's radius, which the doorway is cut through. */
 	public int hall() {
 		return chambers.getFirst().radius();
@@ -204,7 +267,7 @@ public final class NestLayout {
 	/** How far from the middle the farthest of its chambers reaches. */
 	public int reach() {
 		double reach = 0;
-		for (Chamber c : chambers) reach = Math.max(reach, flat(c.center(), origin) + c.radius());
+		for (Chamber c : chambers) reach = Math.max(reach, distance(c.center(), origin) + c.radius());
 		return (int) Math.ceil(reach);
 	}
 
@@ -212,14 +275,14 @@ public final class NestLayout {
 		return box;
 	}
 
-	/** What a block of the nest is. Floor level is the origin's height for every chamber. */
+	/** What a block of the nest is. Each chamber's floor is at its centre's height, each tunnel's where it runs. */
 	public Cell cell(int x, int y, int z) {
-		int dy = y - origin.getY();
-		if (dy < 0) return Cell.OUTSIDE;
 		boolean floor = false;
 		boolean shell = false;
 		boolean room = false;
 		for (Chamber c : chambers) {
+			int dy = y - c.center.getY();
+			if (dy < 0) continue;
 			double dx = x - c.center.getX();
 			double dz = z - c.center.getZ();
 			double flat = dx * dx + dz * dz;
@@ -233,38 +296,33 @@ public final class NestLayout {
 			if (inner <= 1) room = true;
 			else shell = true;
 		}
-		if (dy >= 1 && dy <= 3 && passage(x, z, dy)) return Cell.PASSAGE;
+		boolean passage = door(x, y, z);
+		for (Tunnel t : tunnels) {
+			int at = t.along(x, z);
+			if (at < 0) continue;
+			int off = t.off(x, z);
+			if (off > 2) continue;
+			int ty = y - t.floor(at);
+			if (ty >= 1 && ty <= 3 && off <= (ty == 3 ? 0 : 1)) passage = true;
+			else if (ty == 0) floor = true;
+			else if (ty >= 1 && ty <= 4) shell = true;
+		}
+		if (passage) return Cell.PASSAGE;
 		if (room) return Cell.ROOM;
-		int tube = tube(x, z);
-		if (floor || (dy == 0 && tube <= 2)) return Cell.FLOOR;
-		if (shell || (dy <= 4 && tube <= 2)) return Cell.SHELL;
+		if (floor) return Cell.FLOOR;
+		if (shell) return Cell.SHELL;
 		return Cell.OUTSIDE;
 	}
 
-	/** The doorway through the main chamber's wall and the tunnels to the side chambers. */
-	private boolean passage(int x, int z, int dy) {
+	/** The doorway through the hall's wall. */
+	private boolean door(int x, int y, int z) {
+		int dy = y - origin.getY();
+		if (dy < 1 || dy > 3) return false;
 		int dx = x - origin.getX();
 		int dz = z - origin.getZ();
 		int along = dx * entrance.getStepX() + dz * entrance.getStepZ();
 		int across = Math.abs(dx * entrance.getStepZ() - dz * entrance.getStepX());
-		if (along >= hall() - 2 && along <= hall() + 1 && across <= (dy == 3 ? 0 : 1)) return true;
-		return tube(x, z) <= (dy == 3 ? 0 : 1);
-	}
-
-	/** How far a column is off the middle line of the nearest tunnel; {@code Integer.MAX_VALUE} beside none. */
-	private int tube(int x, int z) {
-		int nearest = Integer.MAX_VALUE;
-		for (Tunnel t : tunnels) {
-			int lx = t.bx - t.ax;
-			int lz = t.bz - t.az;
-			int px = x - t.ax;
-			int pz = z - t.az;
-			int length = Math.abs(lx) + Math.abs(lz);
-			int at = (px * lx + pz * lz) / Math.max(1, length);
-			if (at < 0 || at > length) continue;
-			nearest = Math.min(nearest, Math.abs(px * Integer.signum(lz) - pz * Integer.signum(lx)));
-		}
-		return nearest;
+		return along >= hall() - 2 && along <= hall() + 1 && across <= (dy == 3 ? 0 : 1);
 	}
 
 	/**
@@ -272,14 +330,15 @@ public final class NestLayout {
 	 * residents set down what they bring home. Never in front of the way in, so it is never walled up.
 	 */
 	public boolean growth(int x, int y, int z) {
-		int dy = y - origin.getY();
-		if (dy < 1 || cell(x, y, z) != Cell.OUTSIDE) return false;
+		if (cell(x, y, z) != Cell.OUTSIDE) return false;
 		int dx = x - origin.getX();
 		int dz = z - origin.getZ();
 		int along = dx * entrance.getStepX() + dz * entrance.getStepZ();
 		int across = Math.abs(dx * entrance.getStepZ() - dz * entrance.getStepX());
 		if (along >= hall() - 2 && across <= 2) return false;
 		for (Chamber c : chambers) {
+			int dy = y - c.center.getY();
+			if (dy < 1) continue;
 			double cx = x - c.center.getX();
 			double cz = z - c.center.getZ();
 			if ((cx * cx + cz * cz) / sq(c.radius + 0.5 + GROWTH) + dy * dy / sq(c.height + 0.5 + GROWTH) <= 1) return true;
@@ -290,31 +349,51 @@ public final class NestLayout {
 	/** How many blocks thicker a nest's walls may grow. */
 	public static final int GROWTH = 2;
 
-	/** Whether this column stands on the nest's footprint, so it gets a foundation under its floor. */
-	public boolean footprint(int x, int z) {
-		for (Chamber c : chambers) {
-			double dx = x - c.center.getX();
-			double dz = z - c.center.getZ();
-			if (dx * dx + dz * dz <= sq(c.radius + 0.5)) return true;
-		}
-		return tube(x, z) <= 2;
+	/** Whether a chamber hangs below the island: its whole dome under the hall's underside, where that is known. */
+	public boolean hangs(Chamber c) {
+		return depth > 0 && c.center.getY() + c.height < origin.getY() - depth;
 	}
 
-	/** Whether this column stands under chamber {@code index} or the tunnel dug to it. */
+	/**
+	 * Whether this column stands under the part of the nest at the hall's level, which has to have
+	 * the island under it: the rooms dug lower dig into it, or hang below it.
+	 */
+	public boolean footprint(int x, int z) {
+		for (int i = 0; i < chambers.size(); i++) if (footprint(i, x, z)) return true;
+		return false;
+	}
+
+	/** Whether this column stands under chamber {@code index}, or the tunnel dug to it, at the hall's level. */
 	public boolean footprint(int index, int x, int z) {
 		Chamber c = chambers.get(index);
+		if (c.center.getY() != origin.getY()) return false;
 		double dx = x - c.center.getX();
 		double dz = z - c.center.getZ();
 		if (dx * dx + dz * dz <= sq(c.radius + 0.5)) return true;
 		if (index == 0) return false;
 		Tunnel t = tunnels.get(index - 1);
-		int lx = t.bx - t.ax;
-		int lz = t.bz - t.az;
-		int px = x - t.ax;
-		int pz = z - t.az;
-		int length = Math.abs(lx) + Math.abs(lz);
-		int at = (px * lx + pz * lz) / Math.max(1, length);
-		return at >= 0 && at <= length && Math.abs(px * Integer.signum(lz) - pz * Integer.signum(lx)) <= 2;
+		int at = t.along(x, z);
+		return at >= 0 && t.off(x, z) <= 2 && t.floor(at) == origin.getY();
+	}
+
+	/**
+	 * What goes under a column's floors: for each floor over it at the hall's level, and each lower
+	 * chamber's, the floor's height and how far down a foundation goes. At the hall's level it
+	 * reaches {@link #FOUNDATION} down to meet the island; under a lower chamber, which is in the
+	 * island where it is solid and out of it where it is not, it tapers from the middle to the rim,
+	 * a drip of earth under whatever part of it hangs.
+	 */
+	public List<int[]> foundations(int x, int z) {
+		List<int[]> under = new ArrayList<>();
+		for (int i = 0; i < chambers.size(); i++) {
+			Chamber c = chambers.get(i);
+			if (footprint(i, x, z)) under.add(new int[] {origin.getY(), FOUNDATION});
+			else if (c.center.getY() < origin.getY()) {
+				double out = Math.sqrt(sq(x - c.center.getX()) + sq(z - c.center.getZ()));
+				if (out <= c.radius + 0.5) under.add(new int[] {c.center.getY(), (int) Math.round((c.radius + 0.5 - out) * 1.2) + 1});
+			}
+		}
+		return under;
 	}
 
 	/** {@link #roll(int, int, int, int)} for the nest as a whole. */

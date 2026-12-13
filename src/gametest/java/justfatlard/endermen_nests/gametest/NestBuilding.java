@@ -34,10 +34,13 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * Dens and warrens as the readme describes them, built through the piece worldgen places: built
  * only of blocks endermen can pick up, a way in from outside to every stash, each stash a barrel
  * carrying its hoard unrolled, a warren with exactly one treasure barrel, and the residents inside,
- * at home and holding something. And the same nest built a chunk at a time comes out block for block
- * the nest built in one go, since worldgen builds it a chunk at a time.
+ * at home and holding something. On an island eight deep a warren's rooms go on it, into it, through
+ * it and out under it, each one walked to from the door. And the same nest built a chunk at a time
+ * comes out block for block the nest built in one go, since worldgen builds it a chunk at a time.
  */
 public final class NestBuilding implements FabricClientGameTest {
+	/** How deep the island under each nest is: thin, as the outer islands' edges are. */
+	private static final int ISLAND = 8;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -47,11 +50,13 @@ public final class NestBuilding implements FabricClientGameTest {
 			BlockPos here = player.blockPosition().above(40);
 			int warrens = 0;
 			int largest = 0;
+			int dug = 0;
+			int hanging = 0;
 			for (int i = 0; i < 6; i++) {
 				NestKind kind = i % 2 == 0 ? NestKind.DEN : NestKind.WARREN;
 				long seed = 20261212L + i * 7919L;
 				// Each on the same spot, cleared after: a colony is too wide to set six side by side.
-				NestLayout layout = Stage.build(level, kind, here, seed);
+				NestLayout layout = Stage.build(level, kind, here, seed, ISLAND);
 				String what = kind.id + " " + i;
 				walls(level, layout, what);
 				stashes(level, layout, player, what);
@@ -62,6 +67,12 @@ public final class NestBuilding implements FabricClientGameTest {
 					warrens++;
 					check(layout.chambers.size() >= 3, what + " has " + layout.chambers.size() + " chambers, not a hall and two rooms or more");
 					largest = Math.max(largest, layout.chambers.size());
+					for (NestLayout.Chamber c : layout.chambers) {
+						if (layout.hangs(c)) {
+							hanging++;
+							check(!level.getBlockState(c.center().below()).isAir(), what + "'s hanging chamber at " + c.center() + " has nothing under its floor");
+						} else if (c.center().getY() < here.getY()) dug++;
+					}
 				} else {
 					check(layout.chambers.size() == 1, what + " has " + layout.chambers.size() + " chambers, not one");
 				}
@@ -69,6 +80,7 @@ public final class NestBuilding implements FabricClientGameTest {
 			}
 			check(warrens == 3, "built " + warrens + " warrens");
 			check(largest >= 10, "the biggest warren built has " + largest + " chambers, which is no colony");
+			check(dug > 0 && hanging > 0, "the warrens have " + dug + " chambers dug lower and " + hanging + " hanging under the island");
 			chunkByChunk(level, here.offset(-30, 0, 40));
 		}));
 	}
@@ -81,7 +93,7 @@ public final class NestBuilding implements FabricClientGameTest {
 	private static void walls(ServerLevel level, NestLayout layout, String what) {
 		Map<Block, Integer> kinds = new HashMap<>();
 		BoundingBox box = layout.box();
-		for (BlockPos pos : BlockPos.betweenClosed(box.minX(), layout.origin.getY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+		for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
 			BlockState state = level.getBlockState(pos);
 			if (layout.cell(pos.getX(), pos.getY(), pos.getZ()) == NestLayout.Cell.SHELL) {
 				check(!state.isAir(), what + " has a hole in its wall at " + pos);
@@ -89,7 +101,7 @@ public final class NestBuilding implements FabricClientGameTest {
 			}
 			if (state.isAir() || state.is(Blocks.BARREL)) continue;
 			// The island it stands on, round it.
-			if (pos.getY() == layout.origin.getY() && layout.cell(pos.getX(), pos.getY(), pos.getZ()) == NestLayout.Cell.OUTSIDE) continue;
+			if (state.is(Blocks.END_STONE) && layout.cell(pos.getX(), pos.getY(), pos.getZ()) == NestLayout.Cell.OUTSIDE) continue;
 			check(state.is(BlockTags.ENDERMAN_HOLDABLE), what + " has " + state + " at " + pos + ", which no enderman could have carried");
 			check(!(state.getBlock() instanceof FallingBlock) || !level.getBlockState(pos.below()).isAir(),
 				what + " has " + state + " over air at " + pos);
@@ -114,8 +126,8 @@ public final class NestBuilding implements FabricClientGameTest {
 	}
 
 	/**
-	 * Every stash can be walked to from outside the way in: through two-high gaps over solid floor,
-	 * a step up or down at a time.
+	 * Every stash, and the middle of every chamber's floor, can be walked to from outside the way in:
+	 * through two-high gaps over solid floor, a step up or down at a time.
 	 */
 	private static void reachable(ServerLevel level, NestLayout layout, String what) {
 		int y = layout.origin.getY() + 1;
@@ -142,6 +154,9 @@ public final class NestBuilding implements FabricClientGameTest {
 			for (Direction d : Direction.Plane.HORIZONTAL) beside |= seen.contains(stash.pos().relative(d));
 			check(beside, what + "'s stash at " + stash.pos() + " cannot be walked to from outside");
 		}
+		for (NestLayout.Chamber c : layout.chambers) {
+			check(seen.contains(c.center().above()), what + "'s chamber at " + c.center() + " cannot be walked to from outside");
+		}
 	}
 
 	/**
@@ -149,8 +164,8 @@ public final class NestBuilding implements FabricClientGameTest {
 	 * low enough to keep them to a strip down the middle is a nest they cannot live in.
 	 */
 	private static void headroom(ServerLevel level, NestLayout layout, String what) {
-		int y = layout.origin.getY() + 1;
 		for (NestLayout.Chamber chamber : layout.chambers) {
+			int y = chamber.center().getY() + 1;
 			int floor = 0;
 			int tall = 0;
 			for (int x = chamber.center().getX() - chamber.radius(); x <= chamber.center().getX() + chamber.radius(); x++) {
@@ -208,18 +223,14 @@ public final class NestBuilding implements FabricClientGameTest {
 	private static void chunkByChunk(ServerLevel level, BlockPos at) {
 		NestKind kind = NestKind.WARREN;
 		long seed = 20300807L;
-		NestLayout whole = Stage.build(level, kind, at, seed);
+		NestLayout whole = Stage.build(level, kind, at, seed, ISLAND);
 		// Counted now: clearing the ground for the second one sends every enderman near it away.
 		int young = Stage.babies(level, whole).size();
 		int grown = Stage.residents(level, whole).size();
 		BlockPos elsewhere = at.offset(whole.box().getXSpan() + 8, 0, 0);
-		NestLayout pieced = new NestLayout(kind, elsewhere, seed);
+		NestLayout pieced = new NestLayout(kind, elsewhere, seed, Integer.MAX_VALUE, ISLAND);
 		BoundingBox box = pieced.box();
-		Stage.clear(level, box.inflatedBy(6));
-		for (BlockPos pos : BlockPos.betweenClosed(box.minX() - 4, elsewhere.getY() - NestLayout.FOUNDATION, box.minZ() - 4,
-				box.maxX() + 4, elsewhere.getY(), box.maxZ() + 4)) {
-			level.setBlock(pos, Blocks.END_STONE.defaultBlockState(), 3);
-		}
+		Stage.island(level, pieced);
 		NestPiece piece = new NestPiece(pieced);
 		int chunks = 0;
 		for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {

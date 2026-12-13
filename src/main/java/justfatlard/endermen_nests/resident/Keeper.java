@@ -102,6 +102,7 @@ public final class Keeper {
 	private @Nullable NestKind kind;
 	private long seed;
 	private int rooms;
+	private int depth;
 	private boolean baby;
 	/** Ticks lived as a baby. */
 	private int age;
@@ -125,7 +126,7 @@ public final class Keeper {
 	private int chaseTicks;
 
 	private record Saved(Optional<BlockPos> home, Optional<String> kind, long seed, int rooms, boolean baby, int age,
-			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed) {}
+			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed, int depth) {}
 
 	public static final Codec<Keeper> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
 		BlockPos.CODEC.optionalFieldOf("home").forGetter(Saved::home),
@@ -137,7 +138,8 @@ public final class Keeper {
 		Codec.INT.optionalFieldOf("since_trip", 0).forGetter(Saved::sinceTrip),
 		Codec.INT.optionalFieldOf("away", 0).forGetter(Saved::away),
 		BlockPos.CODEC.optionalFieldOf("placing").forGetter(Saved::placing),
-		Codec.INT.optionalFieldOf("since_breed", 0).forGetter(Saved::sinceBreed)
+		Codec.INT.optionalFieldOf("since_breed", 0).forGetter(Saved::sinceBreed),
+		Codec.INT.optionalFieldOf("depth", 0).forGetter(Saved::depth)
 	).apply(i, Saved::new)).xmap(Keeper::new, Keeper::saved);
 
 	private Keeper(Saved saved) {
@@ -151,24 +153,25 @@ public final class Keeper {
 		away = saved.away();
 		placing = saved.placing().orElse(null);
 		sinceBreed = saved.sinceBreed();
+		depth = saved.depth();
 	}
 
 	private Saved saved() {
 		return new Saved(Optional.ofNullable(home), Optional.ofNullable(kind).map(k -> k.id), seed, rooms, baby, age,
-			sinceTrip, away, Optional.ofNullable(placing), sinceBreed);
+			sinceTrip, away, Optional.ofNullable(placing), sinceBreed, depth);
 	}
 
 	/** One of a nest, grown or young. */
 	static Keeper of(NestLayout nest, boolean baby) {
 		Keeper keeper = new Keeper(new Saved(Optional.of(nest.origin), Optional.of(nest.kind.id), nest.seed, nest.rooms, baby, 0,
-			0, 0, Optional.empty(), 0));
+			0, 0, Optional.empty(), 0, nest.depth));
 		keeper.layout = nest;
 		return keeper;
 	}
 
 	/** A baby with no nest, from a spawn egg. */
 	static Keeper stray() {
-		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0));
+		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0, 0));
 	}
 
 	// For the tests.
@@ -204,7 +207,7 @@ public final class Keeper {
 	}
 
 	public @Nullable NestLayout nest() {
-		if (layout == null && kind != null && home != null) layout = new NestLayout(kind, home, seed, rooms);
+		if (layout == null && kind != null && home != null) layout = new NestLayout(kind, home, seed, rooms, depth);
 		return layout;
 	}
 

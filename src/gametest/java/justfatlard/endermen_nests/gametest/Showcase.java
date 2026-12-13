@@ -38,8 +38,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The pictures for the readme: a den and a warren where the End's own generator puts them, placed by
- * {@code /place structure} as worldgen would, a look in at a den's hoard, and a resident turning over
- * a block somebody threw it.
+ * {@code /place structure} as worldgen would, a warren come out under its island seen from below, a
+ * look in at a den's hoard, and a resident turning over a block somebody threw it.
  */
 public final class Showcase implements FabricClientGameTest {
 
@@ -52,8 +52,9 @@ public final class Showcase implements FabricClientGameTest {
 			connection.waitForChunksRender();
 			Pictures.stage(context, server, Pictures.MORNING);
 
-			NestLayout den = place(server, NestKind.DEN, 0);
-			NestLayout warren = place(server, NestKind.WARREN, 1);
+			NestLayout den = place(server, NestKind.DEN, 0, layout -> true);
+			NestLayout warren = place(server, NestKind.WARREN, 1, layout -> true);
+			NestLayout through = place(server, NestKind.WARREN, 0, Showcase::outUnder);
 			context.waitTicks(20);
 
 			Vec3 denMid = Vec3.atBottomCenterOf(den.origin).add(0, 2, 0);
@@ -67,6 +68,13 @@ public final class Showcase implements FabricClientGameTest {
 				.add(6, warren.reach() * 0.6 + 6, 6);
 			look(server, warrenFront, warrenMid);
 			Pictures.shoot(context, connection, "warren");
+
+			// From under the island, up at the lowest room and what it hangs from.
+			NestLayout.Chamber low = through.chambers.stream().min(java.util.Comparator.comparingInt(c -> c.center().getY())).orElseThrow();
+			Vec3 lowMid = Vec3.atBottomCenterOf(low.center());
+			Vec3 away = lowMid.subtract(Vec3.atBottomCenterOf(through.origin)).multiply(1, 0, 1).normalize();
+			look(server, lowMid.add(away.scale(20)).add(away.z * 8, -16, -away.x * 8), lowMid.add(0, 4, 0));
+			Pictures.shoot(context, connection, "underneath");
 
 			// In through the way in, the stash at the back.
 			Vec3 door = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.hall())).add(0, -0.4, 0);
@@ -93,6 +101,11 @@ public final class Showcase implements FabricClientGameTest {
 		}
 	}
 
+	/** Whether a room of the nest has its floor below the island's underside. */
+	private static boolean outUnder(NestLayout layout) {
+		return layout.chambers.stream().anyMatch(c -> c.center().getY() < layout.origin.getY() - layout.depth);
+	}
+
 	/** The camera in the End, at {@code from}, looking at {@code at}. */
 	private static void look(TestServerContext server, Vec3 from, Vec3 at) {
 		double dx = at.x - from.x;
@@ -107,7 +120,7 @@ public final class Showcase implements FabricClientGameTest {
 	 * The {@code skip}th chunk out on the islands where this kind of nest sits down, and the nest
 	 * placed there by the command, its residents stood still.
 	 */
-	private static NestLayout place(TestServerContext server, NestKind kind, int skip) {
+	private static NestLayout place(TestServerContext server, NestKind kind, int skip, java.util.function.Predicate<NestLayout> wanted) {
 		return server.computeOnServer(s -> {
 			ServerLevel end = s.getLevel(Level.END);
 			Holder<Structure> structure = end.registryAccess().lookupOrThrow(Registries.STRUCTURE)
@@ -120,11 +133,16 @@ public final class Showcase implements FabricClientGameTest {
 				StructureStart start = structure.value().generate(structure, end.dimension(), end.registryAccess(), generator,
 					generator.getBiomeSource(), random.createClimateSampler(SamplerContext.EMPTY_UNCACHED), random,
 					end.getStructureTemplateManager(), end.getSeed(), chunk, end, biome -> structure.value().biomes().contains(biome));
-				if (start == null || start.getPieces().isEmpty() || found++ < skip) continue;
+				if (start == null || start.getPieces().isEmpty()) continue;
 				NestLayout layout = ((NestPiece) start.getPieces().getFirst()).layout();
+				if (!wanted.test(layout) || found++ < skip) continue;
 				// Placed as found, chunk by chunk, as the place command does: the command sites a nest
 				// afresh for whatever chunk it is pointed at, which need not come out the same.
 				BoundingBox box = start.getBoundingBox();
+				// Every chunk round it loaded first: a carved pumpkin set in a live world looks round it for a golem.
+				ChunkPos.rangeClosed(new ChunkPos(SectionPos.blockToSectionCoord(box.minX()) - 1, SectionPos.blockToSectionCoord(box.minZ()) - 1),
+					new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()) + 1, SectionPos.blockToSectionCoord(box.maxZ()) + 1))
+					.forEach(at -> end.getChunk(at.x(), at.z()));
 				ChunkPos.rangeClosed(new ChunkPos(SectionPos.blockToSectionCoord(box.minX()), SectionPos.blockToSectionCoord(box.minZ())),
 					new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()), SectionPos.blockToSectionCoord(box.maxZ()))).forEach(at -> {
 					end.getChunk(at.x(), at.z());
