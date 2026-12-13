@@ -13,8 +13,8 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 
 ## The nests
 
-- **Den.** One chamber, about nine blocks across, with a stash barrel at the back and two or three endermen at home. Found on the outer islands about as often as End cities.
-- **Warren.** Rarer, about one for every five or six dens. A big main chamber with two or three smaller ones dug off it, joined by tunnels, a stash barrel in each, and an enderman for each chamber. One of the side chambers holds the treasure.
+- **Den.** A loner's home: one domed chamber, anywhere from a small tall one nine blocks across to a hall fifteen across, with a stash barrel at the back and two to four endermen at home. Found on the outer islands about as often as End cities.
+- **Warren.** Rarer, about one for every five or six dens: a colony. A big hall with rooms dug off it and off each other, each down a walled tunnel, like an ant nest. Most are a hall and a few rooms; now and then one sprawls to fifteen chambers across a whole island. A warren only digs as far as its island has ground for it, so the big ones are on the big islands. An enderman lives in every room, about half the rooms keep a stash barrel, and the hall holds the treasure.
 
 Nests sit on solid island ground, never hanging out over the void, and never on the dragon's island or on top of an End city. Inside, along the foot of the walls, is what endermen find worth keeping: flowers, mushrooms and Nether fungus, a pumpkin, a melon, a lump of clay. It is dark in there.
 

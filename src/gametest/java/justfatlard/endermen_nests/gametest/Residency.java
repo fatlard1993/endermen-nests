@@ -154,14 +154,15 @@ public final class Residency implements FabricClientGameTest {
 			BlockPos pos = e.getKey();
 			BlockState now = level.getBlockState(pos);
 			if (now.equals(e.getValue())) continue;
-			// Grass spreading over dirt, or dying back to it, on its own.
+			// Grass spreading over dirt, or dying back to it, and nylium covered over going to netherrack, on their own.
 			if (turf(now) && turf(e.getValue())) continue;
+			if (e.getValue().is(net.minecraft.tags.BlockTags.NYLIUM) && now.is(net.minecraft.world.level.block.Blocks.NETHERRACK)) continue;
 			check(e.getValue().isAir(), "a resident replaced " + e.getValue() + " with " + now + " at " + pos);
 			check(nest.growth(pos.getX(), pos.getY(), pos.getZ()), "a resident put " + now + " at " + pos + ", outside its nest's band");
 			check(now.is(net.minecraft.tags.BlockTags.ENDERMAN_HOLDABLE), "a resident built " + now + " into its nest, which no enderman could carry");
 			added++;
 		}
-		for (int along = nest.kind.radius - 2; along <= nest.kind.radius + 3; along++) {
+		for (int along = nest.hall() - 2; along <= nest.hall() + 3; along++) {
 			for (int y = 1; y <= 2; y++) {
 				BlockPos way = nest.origin.relative(nest.entrance, along).above(y);
 				check(level.getBlockState(way).isAir(), "the way in is blocked at " + way + " by " + level.getBlockState(way));

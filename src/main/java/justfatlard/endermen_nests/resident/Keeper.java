@@ -60,13 +60,15 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Keeper {
 
-	/** How far a grown one strays before it heads back. */
+	/** How far a grown one strays before it heads back, at least: a colony's own reach, where that is more. */
 	public static final int HOME_RANGE = 10;
-	/** Past this it does not walk back, it teleports. */
+	/** Past this, and past {@link #PAST_REACH} beyond its nest's reach, it does not walk back, it teleports. */
 	public static final int TELEPORT_HOME = 32;
-	/** How far a baby plays from home, and past what it blinks back. */
+	/** How far a baby plays from home, at least, and past what it blinks back. */
 	public static final int BABY_RANGE = 8;
 	public static final int BABY_TELEPORT_HOME = 24;
+	/** How far past the farthest room of its nest one may be before it is fetched home. */
+	public static final int PAST_REACH = 16;
 	/** How far off it notices a block thrown for it. */
 	public static final int BARTER_REACH = 10;
 	/** How long it turns a thrown block over before it decides. */
@@ -99,6 +101,7 @@ public final class Keeper {
 	private @Nullable BlockPos home;
 	private @Nullable NestKind kind;
 	private long seed;
+	private int rooms;
 	private boolean baby;
 	/** Ticks lived as a baby. */
 	private int age;
@@ -121,13 +124,14 @@ public final class Keeper {
 	private @Nullable Enderman chasing;
 	private int chaseTicks;
 
-	private record Saved(Optional<BlockPos> home, Optional<String> kind, long seed, boolean baby, int age,
+	private record Saved(Optional<BlockPos> home, Optional<String> kind, long seed, int rooms, boolean baby, int age,
 			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed) {}
 
 	public static final Codec<Keeper> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
 		BlockPos.CODEC.optionalFieldOf("home").forGetter(Saved::home),
 		Codec.STRING.optionalFieldOf("kind").forGetter(Saved::kind),
 		Codec.LONG.optionalFieldOf("seed", 0L).forGetter(Saved::seed),
+		Codec.INT.optionalFieldOf("rooms", Integer.MAX_VALUE).forGetter(Saved::rooms),
 		Codec.BOOL.optionalFieldOf("baby", false).forGetter(Saved::baby),
 		Codec.INT.optionalFieldOf("age", 0).forGetter(Saved::age),
 		Codec.INT.optionalFieldOf("since_trip", 0).forGetter(Saved::sinceTrip),
@@ -140,6 +144,7 @@ public final class Keeper {
 		home = saved.home().orElse(null);
 		kind = saved.kind().map(NestKind::byId).orElse(null);
 		seed = saved.seed();
+		rooms = saved.rooms();
 		baby = saved.baby();
 		age = saved.age();
 		sinceTrip = saved.sinceTrip();
@@ -149,13 +154,13 @@ public final class Keeper {
 	}
 
 	private Saved saved() {
-		return new Saved(Optional.ofNullable(home), Optional.ofNullable(kind).map(k -> k.id), seed, baby, age,
+		return new Saved(Optional.ofNullable(home), Optional.ofNullable(kind).map(k -> k.id), seed, rooms, baby, age,
 			sinceTrip, away, Optional.ofNullable(placing), sinceBreed);
 	}
 
 	/** One of a nest, grown or young. */
 	static Keeper of(NestLayout nest, boolean baby) {
-		Keeper keeper = new Keeper(new Saved(Optional.of(nest.origin), Optional.of(nest.kind.id), nest.seed, baby, 0,
+		Keeper keeper = new Keeper(new Saved(Optional.of(nest.origin), Optional.of(nest.kind.id), nest.seed, nest.rooms, baby, 0,
 			0, 0, Optional.empty(), 0));
 		keeper.layout = nest;
 		return keeper;
@@ -163,7 +168,7 @@ public final class Keeper {
 
 	/** A baby with no nest, from a spawn egg. */
 	static Keeper stray() {
-		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, true, 0, 0, 0, Optional.empty(), 0));
+		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0));
 	}
 
 	// For the tests.
@@ -199,8 +204,20 @@ public final class Keeper {
 	}
 
 	public @Nullable NestLayout nest() {
-		if (layout == null && kind != null && home != null) layout = new NestLayout(kind, home, seed);
+		if (layout == null && kind != null && home != null) layout = new NestLayout(kind, home, seed, rooms);
 		return layout;
+	}
+
+	/** How far it may wander before it heads home: the whole of its colony, if that is the more. */
+	public int homeRange() {
+		NestLayout nest = nest();
+		return Math.max(baby ? BABY_RANGE : HOME_RANGE, nest == null ? 0 : nest.reach());
+	}
+
+	/** Past this it is fetched home by teleport, not walked. */
+	public int teleportHomeRange() {
+		NestLayout nest = nest();
+		return Math.max(baby ? BABY_TELEPORT_HOME : TELEPORT_HOME, nest == null ? 0 : nest.reach() + PAST_REACH);
 	}
 
 	public int age() {
@@ -318,7 +335,7 @@ public final class Keeper {
 			Nesting.growUp(self);
 			return;
 		}
-		if (home != null && !home.closerToCenterThan(self.position(), BABY_TELEPORT_HOME)) {
+		if (home != null && !home.closerToCenterThan(self.position(), teleportHomeRange())) {
 			teleportHome();
 			return;
 		}
@@ -400,7 +417,7 @@ public final class Keeper {
 			double x = about.getX() + 0.5 + random().nextInt(9) - 4;
 			double y = self.getY() + random().nextInt(5) - 2;
 			double z = about.getZ() + 0.5 + random().nextInt(9) - 4;
-			if (home != null && !home.closerToCenterThan(new Vec3(x, y, z), BABY_RANGE)) continue;
+			if (home != null && !home.closerToCenterThan(new Vec3(x, y, z), homeRange())) continue;
 			if (self.teleport(x, y, z)) return true;
 		}
 		return false;
@@ -733,12 +750,12 @@ public final class Keeper {
 		@Override
 		public boolean canUse() {
 			return home != null && away == 0 && examining == 0 && placing == null && self.getTarget() == null
-				&& !home.closerToCenterThan(self.position(), HOME_RANGE);
+				&& !home.closerToCenterThan(self.position(), homeRange());
 		}
 
 		@Override
 		public void start() {
-			if (!home.closerToCenterThan(self.position(), TELEPORT_HOME)
+			if (!home.closerToCenterThan(self.position(), teleportHomeRange())
 					|| !self.getNavigation().moveTo(home.getX() + 0.5, home.getY() + 1, home.getZ() + 0.5, 1.0)) {
 				teleportHome();
 			}

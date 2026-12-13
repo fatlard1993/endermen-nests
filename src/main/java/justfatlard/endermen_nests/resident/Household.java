@@ -11,11 +11,11 @@ import net.minecraft.world.phys.AABB;
 public record Household(List<Enderman> adults, List<Enderman> young) {
 
 	/**
-	 * Out to where a member can be and still be one: as far as it strays before it goes home, and one
-	 * teleport past that (a trip, or an enderman's own in daylight). Any less and the nest breeds a
-	 * replacement for one that is only away.
+	 * Out to where a member can be and still be one: as far as one of the widest colony strays before
+	 * it is fetched home, and one teleport past that (a trip, or an enderman's own in daylight). Any
+	 * less and the nest breeds a replacement for one that is only away.
 	 */
-	private static final int REACH = Keeper.TELEPORT_HOME * 2 + 16;
+	private static final int REACH = Math.max(Keeper.TELEPORT_HOME, NestLayout.MAX_REACH + Keeper.PAST_REACH) * 2 + 16;
 
 	public static Household at(ServerLevel level, BlockPos home) {
 		AABB around = new AABB(home).inflate(REACH);

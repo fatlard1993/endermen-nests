@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 
 /**
  * One whole nest, as a single structure piece: its {@link NestLayout} is rebuilt from the kind, the
- * origin and the seed, which is all the piece saves.
+ * origin, the seed and how many of its chambers were dug, which is all the piece saves.
  */
 public class NestPiece extends StructurePiece {
 
@@ -29,6 +29,7 @@ public class NestPiece extends StructurePiece {
 	private static final String TAG_X = "X";
 	private static final String TAG_Y = "Y";
 	private static final String TAG_Z = "Z";
+	private static final String TAG_ROOMS = "Rooms";
 
 	private final NestLayout layout;
 
@@ -41,7 +42,7 @@ public class NestPiece extends StructurePiece {
 		super(Nests.NEST_PIECE, tag);
 		this.layout = new NestLayout(NestKind.byId(tag.getStringOr(TAG_KIND, NestKind.DEN.id)),
 			new BlockPos(tag.getIntOr(TAG_X, 0), tag.getIntOr(TAG_Y, 64), tag.getIntOr(TAG_Z, 0)),
-			tag.getLongOr(TAG_SEED, 0L));
+			tag.getLongOr(TAG_SEED, 0L), tag.getIntOr(TAG_ROOMS, Integer.MAX_VALUE));
 	}
 
 	public NestLayout layout() {
@@ -55,6 +56,7 @@ public class NestPiece extends StructurePiece {
 		tag.putInt(TAG_X, layout.origin.getX());
 		tag.putInt(TAG_Y, layout.origin.getY());
 		tag.putInt(TAG_Z, layout.origin.getZ());
+		tag.putInt(TAG_ROOMS, layout.rooms);
 	}
 
 	@Override

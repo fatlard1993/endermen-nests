@@ -129,7 +129,7 @@ public final class Nesting {
 		int[] priorities = keeper.priorities();
 		for (int i = 0; i < added.size(); i++) goals.endermenNests$goals().addGoal(priorities[i], added.get(i));
 		if (keeper.home() != null) {
-			enderman.setHomeTo(keeper.home(), keeper.isBaby() ? Keeper.BABY_RANGE : Keeper.HOME_RANGE);
+			enderman.setHomeTo(keeper.home(), keeper.homeRange());
 			enderman.setPersistenceRequired();
 		}
 		keeper.markDressed(true);

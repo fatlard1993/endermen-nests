@@ -17,8 +17,8 @@ import net.minecraft.world.phys.AABB;
  * The guarded hoard: open or break a container in a nest while one of its residents can see you,
  * and the whole household comes for you.
  *
- * <p>A container belongs to a nest when a resident's home is within {@link #NEST_REACH} of it: the
- * nest is wherever its residents live, so a hoard with nobody left alive to guard it is just a
+ * <p>A container belongs to a nest when a resident's home is within {@link #NEST_REACH} of it, or
+ * it stands anywhere in that resident's colony: the nest is wherever its residents live, so a hoard with nobody left alive to guard it is just a
  * barrel. Seeing is the enderman's own rule: a clear line of sight within {@link #SIGHT}, and a
  * carved pumpkin on your head hides you from it, as it hides your eyes.
  */
@@ -42,6 +42,13 @@ public final class HoardWatch {
 		});
 	}
 
+	/** Whether the container at {@code pos} is this resident's nest's: near its middle, or anywhere in its colony. */
+	private static boolean belongs(justfatlard.endermen_nests.resident.Keeper keeper, BlockPos pos) {
+		if (keeper.home().closerThan(pos, NEST_REACH)) return true;
+		NestLayout nest = keeper.nest();
+		return nest != null && nest.box().isInside(pos);
+	}
+
 	private static void touched(ServerLevel level, Player player, BlockPos pos) {
 		if (level.getBlockEntity(pos) instanceof Container) caught(level, player, pos);
 	}
@@ -55,8 +62,8 @@ public final class HoardWatch {
 	public static int caught(ServerLevel level, Player player, BlockPos pos) {
 		if (!player.canBeSeenAsEnemy() || !LivingEntity.PLAYER_NOT_WEARING_DISGUISE_ITEM.test(player)) return 0;
 		List<Enderman> household = level.getEntitiesOfClass(Enderman.class,
-			new AABB(pos).inflate(SIGHT + NEST_REACH),
-			e -> e.isAlive() && Nesting.isResident(e) && Nesting.keeper(e).home().closerThan(pos, NEST_REACH));
+			new AABB(pos).inflate(SIGHT + NestLayout.MAX_REACH * 2),
+			e -> e.isAlive() && Nesting.isResident(e) && belongs(Nesting.keeper(e), pos));
 		boolean seen = household.stream().anyMatch(r -> r.closerThan(player, SIGHT) && r.hasLineOfSight(player));
 		if (!seen) return 0;
 		for (Enderman resident : household) Nesting.keeper(resident).angerAt(player);

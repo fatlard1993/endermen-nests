@@ -5,22 +5,17 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
 
-/** The two sizes of nest: a den of one chamber, and the rarer warren of several. */
+/** The two kinds of nest: a den of one chamber, and the rarer warren, a colony of them. */
 public enum NestKind {
-	/** One mound: a single chamber, one stash barrel, two or three residents. */
-	DEN("den", 4, 4),
-	/** A big mound with two or three side chambers dug off it, a barrel in each, and a resident in each. */
-	WARREN("warren", 5, 5);
+	/** One mound of one chamber, small and tall to a hall: one stash barrel, two to four residents. */
+	DEN("den"),
+	/** A colony: a hall and rooms dug off it and off each other, a resident in each and a barrel in some. */
+	WARREN("warren");
 
 	public final String id;
-	/** The main chamber's reach from its centre, across and up. */
-	public final int radius;
-	public final int height;
 
-	NestKind(String id, int radius, int height) {
+	NestKind(String id) {
 		this.id = id;
-		this.radius = radius;
-		this.height = height;
 	}
 
 	public static final ResourceKey<LootTable> DEN_HOARD = loot("den_hoard");

@@ -3,11 +3,12 @@ package justfatlard.endermen_nests.nest;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
@@ -15,7 +16,10 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
  *
  * <p>The ground is read under every column of the footprint, so a nest is never left hanging over
  * the void: each has to be land no more than {@link #MAX_DROP} below the middle. Five samples a
- * chamber let a den hang a corner out over a cliff, between them. Higher ground is fine; the chambers dig into it.
+ * chamber let a den hang a corner out over a cliff, between them. Higher ground is fine; the chambers
+ * dig into it. A warren's chambers are tried in the order they are dug, and it is dug as far as the
+ * island holds it: a big flat island gets the whole colony, a small one the hall and its first few
+ * rooms, and one without room for {@link #LEAST_WARREN} chambers no warren at all.
  */
 public class NestStructure extends Structure {
 
@@ -28,6 +32,8 @@ public class NestStructure extends Structure {
 	static final int MIN_FLOOR = 45;
 	/** How far any part of a nest's footprint may fall away below its floor. */
 	static final int MAX_DROP = 5;
+	/** The fewest chambers a warren is dug with: fewer and it is a den. */
+	static final int LEAST_WARREN = 3;
 
 	private final NestKind kind;
 
@@ -49,14 +55,28 @@ public class NestStructure extends Structure {
 		if (floor < MIN_FLOOR) return Optional.empty();
 
 		long seed = context.random().nextLong();
-		NestLayout layout = new NestLayout(kind, new BlockPos(x, floor, z), seed);
-		BoundingBox box = layout.box();
-		for (int bx = box.minX(); bx <= box.maxX(); bx++) {
-			for (int bz = box.minZ(); bz <= box.maxZ(); bz++) {
-				if (layout.footprint(bx, bz) && top(context, bx, bz) < floor - MAX_DROP) return Optional.empty();
+		NestLayout plan = new NestLayout(kind, new BlockPos(x, floor, z), seed);
+		Map<Long, Integer> tops = new HashMap<>();
+		int rooms = 0;
+		while (rooms < plan.chambers.size() && grounded(context, plan, rooms, floor, tops)) rooms++;
+		if (rooms < (kind == NestKind.WARREN ? LEAST_WARREN : 1)) return Optional.empty();
+		NestLayout layout = rooms == plan.chambers.size() ? plan : new NestLayout(kind, plan.origin, seed, rooms);
+		return Optional.of(new GenerationStub(layout.origin, builder -> builder.addPiece(new NestPiece(layout))));
+	}
+
+	/** Whether there is ground under every column of chamber {@code index} and the tunnel to it. */
+	private static boolean grounded(GenerationContext context, NestLayout plan, int index, int floor, Map<Long, Integer> tops) {
+		NestLayout.Chamber chamber = plan.chambers.get(index);
+		int reach = index == 0 ? chamber.radius() + 1 : chamber.radius() * 2 + 12;
+		BlockPos c = chamber.center();
+		for (int bx = c.getX() - reach; bx <= c.getX() + reach; bx++) {
+			for (int bz = c.getZ() - reach; bz <= c.getZ() + reach; bz++) {
+				if (!plan.footprint(index, bx, bz)) continue;
+				int at = tops.computeIfAbsent(BlockPos.asLong(bx, 0, bz), k -> top(context, BlockPos.getX(k), BlockPos.getZ(k)));
+				if (at < floor - MAX_DROP) return false;
 			}
 		}
-		return Optional.of(new GenerationStub(layout.origin, builder -> builder.addPiece(new NestPiece(layout))));
+		return true;
 	}
 
 	private static int top(GenerationContext context, int x, int z) {

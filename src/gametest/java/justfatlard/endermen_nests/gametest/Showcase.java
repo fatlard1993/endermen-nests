@@ -57,22 +57,24 @@ public final class Showcase implements FabricClientGameTest {
 			context.waitTicks(20);
 
 			Vec3 denMid = Vec3.atBottomCenterOf(den.origin).add(0, 2, 0);
-			Vec3 denFront = denMid.add(Vec3.atLowerCornerOf(den.entrance.getUnitVec3i()).scale(13)).add(4, 2, 4);
+			Vec3 denFront = denMid.add(Vec3.atLowerCornerOf(den.entrance.getUnitVec3i()).scale(den.hall() * 2 + 5)).add(4, den.hall() * 0.5, 4);
 			look(server, denFront, denMid);
 			Pictures.shoot(context, connection, "den");
 
 			Vec3 warrenMid = Vec3.atBottomCenterOf(warren.origin).add(0, 2, 0);
-			Vec3 warrenFront = warrenMid.add(Vec3.atLowerCornerOf(warren.entrance.getUnitVec3i()).scale(20)).add(6, 9, 6);
+			// Back and up as far as the colony is wide, so all of it is in the picture.
+			Vec3 warrenFront = warrenMid.add(Vec3.atLowerCornerOf(warren.entrance.getUnitVec3i()).scale(warren.reach() + 12))
+				.add(6, warren.reach() * 0.6 + 6, 6);
 			look(server, warrenFront, warrenMid);
 			Pictures.shoot(context, connection, "warren");
 
 			// In through the way in, the stash at the back.
-			Vec3 door = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.kind.radius)).add(0, -0.4, 0);
+			Vec3 door = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.hall())).add(0, -0.4, 0);
 			look(server, door, Vec3.atCenterOf(den.stashes.getFirst().pos()));
 			Pictures.shoot(context, connection, "hoard");
 
 			// A barter: grass thrown in front of a resident, which has come for it and is turning it over.
-			Vec3 spot = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.kind.radius + 3));
+			Vec3 spot = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.hall() + 3));
 			server.runOnServer(s -> {
 				ServerLevel end = s.getLevel(Level.END);
 				List<Enderman> residents = end.getEntitiesOfClass(Enderman.class, AABB.of(den.box()).inflate(8), Nesting::isResident);

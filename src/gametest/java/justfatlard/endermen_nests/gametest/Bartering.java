@@ -58,7 +58,7 @@ public final class Bartering implements FabricClientGameTest {
 				List<Enderman> household = Stage.residents(level, layout);
 				resident[0] = household.getFirst();
 				for (Enderman other : household) if (other != resident[0]) other.setNoAi(true);
-				BlockPos spot = layout.origin.relative(layout.entrance, layout.kind.radius + 3).above();
+				BlockPos spot = layout.origin.relative(layout.entrance, layout.hall() + 3).above();
 				for (BlockPos pos : BlockPos.betweenClosed(spot.offset(-4, -1, -4), spot.offset(4, -1, 4))) {
 					level.setBlock(pos, Blocks.DIRT.defaultBlockState(), 3);
 				}
@@ -84,7 +84,9 @@ public final class Bartering implements FabricClientGameTest {
 			session.waitTicks(40);
 			session.onServer(server -> {
 				check(Stage.keeper(resident[0]).isExamining() && resident[0].getCarriedBlock() != null
-					&& resident[0].getCarriedBlock().is(Blocks.GRASS_BLOCK), "a resident did not take the grass: holding " + resident[0].getCarriedBlock());
+					&& resident[0].getCarriedBlock().is(Blocks.GRASS_BLOCK), "a resident did not take the grass: holding " + resident[0].getCarriedBlock() + "; "
+					+ whereabouts(server.overworld(), resident[0]) + ", placing " + Stage.keeper(resident[0]).placing()
+					+ ", away " + Stage.keeper(resident[0]).isAway());
 				check(thrown[0].getItem().getCount() == 2, "a resident took " + (3 - thrown[0].getItem().getCount()) + " of three grass blocks, not one");
 				// The rest of the stack, gone before the player can pick it back up and count it as pay.
 				thrown[0].discard();
