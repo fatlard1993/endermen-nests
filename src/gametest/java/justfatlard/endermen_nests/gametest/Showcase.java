@@ -73,7 +73,7 @@ public final class Showcase implements FabricClientGameTest {
 			NestLayout.Chamber low = through.chambers.stream().min(java.util.Comparator.comparingInt(c -> c.center().getY())).orElseThrow();
 			Vec3 lowMid = Vec3.atBottomCenterOf(low.center());
 			Vec3 away = lowMid.subtract(Vec3.atBottomCenterOf(through.origin)).multiply(1, 0, 1).normalize();
-			look(server, lowMid.add(away.scale(20)).add(away.z * 8, -16, -away.x * 8), lowMid.add(0, 4, 0));
+			look(server, lowMid.add(away.scale(44)).add(away.z * 14, -26, -away.x * 14), lowMid.add(0, 10, 0));
 			Pictures.shoot(context, connection, "underneath");
 
 			// In through the way in, the stash at the back.

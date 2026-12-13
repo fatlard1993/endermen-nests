@@ -70,7 +70,8 @@ public class NestStructure extends Structure {
 	/** Whether there is ground under every column of chamber {@code index} and the tunnel to it. */
 	private static boolean grounded(GenerationContext context, NestLayout plan, int index, int floor, Map<Long, Integer> tops) {
 		NestLayout.Chamber chamber = plan.chambers.get(index);
-		int reach = index == 0 ? chamber.radius() + 1 : chamber.radius() * 2 + 12;
+		// Out to the chamber it was dug from, the far end of its tunnel: the widest is 13 and 3 away.
+		int reach = index == 0 ? chamber.radius() + 1 : chamber.radius() * 2 + 18;
 		BlockPos c = chamber.center();
 		for (int bx = c.getX() - reach; bx <= c.getX() + reach; bx++) {
 			for (int bz = c.getZ() - reach; bz <= c.getZ() + reach; bz++) {

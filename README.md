@@ -7,14 +7,15 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 ## Screenshots
 
 ![A den on an outer End island: a lumpy mound of grass, dirt, sand, gravel, clay, moss and pumpkin with flowers on its roof, its dark doorway facing the camera](screenshots/den.png)
-![A warren seen from above: a big mound with side chambers heaped against it, every one a jumble of stolen blocks](screenshots/warren.png)
+![A warren on the edge of its island: domed chambers heaped across the top, and its well dropping out of the underside to a cluster of rooms hanging below](screenshots/warren.png)
+![Under an island looking up: a warren's rooms hanging from the underside, each on a drip of earth, over the void](screenshots/underneath.png)
 ![Inside a den, looking in through the doorway: mushrooms, flowers and pumpkins along the walls, the stash barrel at the back, and a nesting enderman holding a grass block](screenshots/hoard.png)
 ![A nesting enderman outside its den holding a grass block somebody threw it, turning it over before it pays](screenshots/barter.png)
 
 ## The nests
 
-- **Den.** A loner's home: one domed chamber, anywhere from a small tall one nine blocks across to a hall fifteen across, with a stash barrel at the back and two to four endermen at home. Found on the outer islands about as often as End cities.
-- **Warren.** Rarer, about one for every five or six dens: a colony. A big hall with rooms dug off it and off each other, each down a walled tunnel, like an ant nest. Most are a hall and a few rooms; now and then one sprawls to fifteen chambers across a whole island. Some rooms are dug lower than the one they lead off, down a ramp into the island, so a warren is as much under the ground as on it; on a thin island it can go right through, its deepest rooms hanging out of the underside on a drip of earth. A warren only spreads as far as its island has ground for it, so the big ones are on the big islands. An enderman lives in every room, about half the rooms keep a stash barrel, and the hall holds the treasure.
+- **Den.** A loner's home: one domed chamber, anywhere from a small tall one nine blocks across to a hall twenty-one across, with a stash barrel at the back and two to four endermen at home. Found on the outer islands about as often as End cities.
+- **Warren.** Rarer, about one for every five or six dens: a colony. A big hall with rooms dug off it and off each other, each down a walled tunnel, like an ant nest. Most are a hall and a few rooms; now and then one sprawls to dozens of chambers across a whole island, some of them halls of their own twenty blocks across. Some rooms are dug lower than the one they lead off, down a ramp into the island, so a warren is as much under the ground as on it. Most warrens sink a well: a shaft straight down through the island with a ramp winding down its wall, out of the underside into a room hanging under the island, and often more rooms dug off that one, a colony hanging in the void on drips of earth. On a thin island the ramps alone can come out underneath. A warren only spreads as far as its island has ground for it, so the big ones are on the big islands. An enderman lives in every room, about half the rooms keep a stash barrel, and the hall holds the treasure.
 
 Nests sit on solid island ground, never hanging out over the void, and never on the dragon's island or on top of an End city. Inside, along the foot of the walls, is what endermen find worth keeping: flowers, mushrooms and Nether fungus, a pumpkin, a melon, a lump of clay. It is dark in there.
 

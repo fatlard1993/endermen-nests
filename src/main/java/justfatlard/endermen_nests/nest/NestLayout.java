@@ -30,7 +30,9 @@ import org.jspecify.annotations.Nullable;
  * the one they lead off, down a ramp that drops no more than a block a block, so an enderman walks
  * it: into the island, and where the island's thickness under the hall is known ({@link #depth}), on
  * down through it and out of its underside, where the last rooms hang below the island on a
- * tapering plug of earth.
+ * tapering plug of earth. Islands are mostly too thick for that, so a warren may sink a well
+ * ({@link Well}): a shaft from a room at the hall's level straight down through the island, a ramp
+ * winding down its wall, to a room hanging under the island's underside.
  */
 public final class NestLayout {
 
@@ -38,16 +40,32 @@ public final class NestLayout {
 	public static final int FOUNDATION = 8;
 	/** Room over the tallest dome for the flowers on its top and for it to grow. */
 	static final int HEADROOM = 4;
-	/** How far from the middle any part of a warren reaches, so a nest stays in a structure's reach. */
-	public static final int MAX_REACH = 44;
-	/** How far under the hall's floor a room's floor may go. */
-	public static final int MAX_DEPTH = 40;
+	/**
+	 * How far across from the middle any part of a warren reaches: seven chunks, within the eight a
+	 * structure's start is looked for from every chunk it reaches.
+	 */
+	public static final int MAX_REACH = 108;
+	/** How far under the hall's floor a room's floor may go: under the thickest outer island, and a hanging room's height. */
+	public static final int MAX_DEPTH = 72;
 	/** How far from the hall's middle any part of a nest can be, across and down together. */
 	public static final int FARTHEST = (int) Math.ceil(Math.hypot(MAX_REACH, MAX_DEPTH + 10));
 
 	public enum Cell { OUTSIDE, FLOOR, SHELL, ROOM, PASSAGE }
 
 	public record Chamber(BlockPos center, int radius, int height) {}
+
+	/**
+	 * A shaft down from the floor of the room at {@code top}, at the hall's level, to the floor of the
+	 * room at {@code bottom} hanging under the island, {@link #SHAFT} across. A ramp winds down its
+	 * wall from where the tunnel comes in ({@code start}, an angle), a turn every {@link #TURN}
+	 * blocks down, so it drops less than a block a block wherever an enderman walks it.
+	 */
+	public record Well(int x, int z, int top, int bottom, double start) {}
+
+	/** A well's radius, inside its wall. */
+	static final int SHAFT = 5;
+	/** How far down a well's ramp goes per radian round it: a turn every 9 or 10 blocks down. */
+	static final double TURN = 1.5;
 
 	/** A stash barrel, where it stands, which way it opens, and the hoard it holds. */
 	public record Stash(BlockPos pos, Direction facing, ResourceKey<LootTable> loot) {}
@@ -83,7 +101,14 @@ public final class NestLayout {
 	}
 
 	/** A chamber of the plan, the one it was dug from (-1 for the main hall), and which way. */
-	private record Dug(Chamber chamber, int from, @Nullable Direction way) {}
+	private record Dug(Chamber chamber, int from, @Nullable Direction way, Part part) {
+		Dug(Chamber chamber, int from, @Nullable Direction way) {
+			this(chamber, from, way, Part.ROOM);
+		}
+	}
+
+	/** What a planned chamber is: a room, or the room a well is sunk from, or the one it comes out in. */
+	private enum Part { ROOM, WELL_TOP, WELL_BOTTOM }
 
 	public final NestKind kind;
 	public final BlockPos origin;
@@ -102,6 +127,7 @@ public final class NestLayout {
 	/** The share of a household that is grown, the rest young; a nest breeds and grows back to it. */
 	public static final float ADULTS = 0.6F;
 	private final List<Tunnel> tunnels = new ArrayList<>();
+	public final List<Well> wells = new ArrayList<>();
 	private final BoundingBox box;
 
 	/** How many live here, grown and young, when the nest is as it should be. */
@@ -143,9 +169,29 @@ public final class NestLayout {
 			Chamber room = dug.chamber();
 			Chamber from = plan.get(dug.from()).chamber();
 			chambers.add(room);
+			if (dug.part() == Part.WELL_BOTTOM) {
+				// The well is the way down; the tunnel is a stub at its top, inside the room it is sunk from.
+				Direction way = dug.way();
+				tunnels.add(new Tunnel(from.center().getX(), from.center().getY(), from.center().getZ(),
+					from.center().getX() + way.getStepX(), from.center().getY(), from.center().getZ() + way.getStepZ(), 0, 1));
+				Well well = new Well(room.center().getX(), room.center().getZ(), from.center().getY(), room.center().getY(),
+					Math.atan2(-way.getStepZ(), -way.getStepX()));
+				wells.add(well);
+				// Half a turn before where the ramp comes down, where it is highest over the floor.
+				double end = well.start() + (well.top() - well.bottom()) / TURN + Math.PI;
+				BlockPos under = room.center().offset((int) Math.round(Math.cos(end) * 3), 1, (int) Math.round(Math.sin(end) * 3));
+				residents.add(under);
+				nursery.add(under.offset((int) Math.round(-Math.sin(end) * 2), 0, (int) Math.round(Math.cos(end) * 2)));
+				continue;
+			}
 			int length = from.center().distManhattan(room.center()) - Math.abs(from.center().getY() - room.center().getY());
 			tunnels.add(new Tunnel(from.center().getX(), from.center().getY(), from.center().getZ(),
 				room.center().getX(), room.center().getY(), room.center().getZ(), from.radius() - 1, length - room.radius() + 1));
+			if (dug.part() == Part.WELL_TOP) {
+				// On the bridge the tunnel makes over the well.
+				residents.add(room.center().relative(dug.way().getOpposite(), 2).above());
+				continue;
+			}
 			// Off both of the room's middle lines, where no tunnel in or out runs.
 			if (roll(500 + i) < 0.5) {
 				stashes.add(new Stash(room.center().relative(dug.way(), 2).relative(dug.way().getClockWise(), 2).above(),
@@ -181,18 +227,20 @@ public final class NestLayout {
 	 */
 	private List<Dug> plan() {
 		List<Dug> plan = new ArrayList<>();
-		int hall = kind == NestKind.DEN ? 4 + (int) (roll(5) * 4) : 6 + (int) (roll(5) * 3);
+		int hall = kind == NestKind.DEN ? 4 + (int) (Math.pow(roll(5), 1.5) * 7) : 6 + (int) (Math.pow(roll(5), 1.5) * 8);
 		plan.add(new Dug(new Chamber(origin, hall, hall + 2), -1, null));
 		if (kind == NestKind.DEN) return plan;
 		double size = roll(6);
-		int wanted = 2 + (int) (13 * size * size);
+		int wanted = 2 + (int) (46 * size * size * size);
+		if (depth > 0 && roll(7) < WELLS) well(plan);
 		for (int attempt = 0; plan.size() <= wanted && attempt < wanted * 10; attempt++) {
 			int from = (int) (roll(100 + attempt) * plan.size());
 			Direction way = Direction.from2DDataValue((int) (roll(200 + attempt) * 4));
 			Dug parent = plan.get(from);
+			if (parent.part() == Part.WELL_TOP) continue;
 			if (from == 0 && way == entrance) continue;
 			if (parent.way() != null && way == parent.way().getOpposite()) continue;
-			int radius = 4 + (int) (roll(300 + attempt) * 2);
+			int radius = 4 + (int) (Math.pow(roll(300 + attempt), 2) * 8);
 			int above = parent.chamber().center().getY();
 			double down = above == origin.getY() ? 0.33 : depth > 0 ? 0.75 : 0.5;
 			int drop = roll(600 + attempt) < down ? 3 + (int) (roll(700 + attempt) * 6) : 0;
@@ -204,6 +252,39 @@ public final class NestLayout {
 		}
 		return plan;
 	}
+
+	/** The lowest floor a well's bottom room may have: the End's world starts at 0. */
+	static final int LOWEST = 2;
+
+	/** The share of warrens on an island of known depth that sink a well through it. */
+	static final double WELLS = 0.6;
+
+	/**
+	 * A well, the first thing dug after the hall: a room off it, at its level, and under that room,
+	 * past the island's underside, the room the well comes out in. None where the island goes too
+	 * near the bottom of the world.
+	 */
+	private void well(List<Dug> plan) {
+		Chamber hall = plan.getFirst().chamber();
+		int radius = SHAFT + 1 + (int) (roll(810) * 3);
+		// The room underneath wholly under the underside, a block of the drip's clear of it, and two
+		// over the bottom of the world: smaller where the island comes down near it.
+		int underside = origin.getY() - depth;
+		int below = Math.min(SHAFT + 1 + (int) (roll(811) * 4), underside - 6 - LOWEST);
+		int bottom = underside - (below + 2) - 2;
+		if (below < SHAFT + 1 || origin.getY() - bottom > MAX_DEPTH) return;
+		for (int turn = 0; turn < 4; turn++) {
+			Direction way = Direction.from2DDataValue(((int) (roll(812) * 4) + turn) % 4);
+			if (way == entrance) continue;
+			BlockPos at = origin.relative(way, hall.radius() + radius + 2 + (int) (roll(813) * 3));
+			Chamber top = new Chamber(at, radius, radius + 2);
+			if (!fits(plan, 0, top)) continue;
+			plan.add(new Dug(top, 0, way, Part.WELL_TOP));
+			plan.add(new Dug(new Chamber(at.atY(bottom), below, below + 2), plan.size() - 1, way, Part.WELL_BOTTOM));
+			return;
+		}
+	}
+
 
 	/**
 	 * How low a room's floor may go: ten under the island's underside where its depth is known, so
@@ -218,18 +299,21 @@ public final class NestLayout {
 		if (flat(room.center(), origin) + room.radius() > MAX_REACH) return false;
 		int hall = plan.getFirst().chamber().radius();
 		for (int i = 0; i < plan.size(); i++) {
-			Chamber other = plan.get(i).chamber();
-			if (i != from && flat(room.center(), other.center()) < other.radius() + room.radius() + 3) return false;
+			if (i == from) continue;
+			if (flat(room.center(), plan.get(i).chamber().center()) < wide(plan.get(i)) + room.radius() + 3
+				&& level(plan, i, room.center().getY() - 1, room.center().getY() + room.height() + 1)) return false;
 		}
 		BlockPos a = plan.get(from).chamber().center();
 		int length = a.distManhattan(room.center());
 		for (int t = 0; t <= length; t++) {
 			double x = a.getX() + (room.center().getX() - a.getX()) * (double) t / length;
 			double z = a.getZ() + (room.center().getZ() - a.getZ()) * (double) t / length;
+			int y = a.getY() + (int) Math.round((room.center().getY() - a.getY()) * (double) t / length);
 			for (int i = 0; i < plan.size(); i++) {
 				if (i == from) continue;
 				Chamber other = plan.get(i).chamber();
-				if (Math.hypot(x - other.center().getX(), z - other.center().getZ()) < other.radius() + 3.5) return false;
+				if (Math.hypot(x - other.center().getX(), z - other.center().getZ()) < wide(plan.get(i)) + 3.5
+					&& level(plan, i, y - 1, y + 5)) return false;
 			}
 			if (inFrontOfDoor(x, z, hall, 3)) return false;
 		}
@@ -240,6 +324,22 @@ public final class NestLayout {
 			}
 		}
 		return true;
+	}
+
+	/** How wide a planned chamber is across, and the well over it if it is one's bottom. */
+	private static int wide(Dug dug) {
+		return dug.part() == Part.WELL_BOTTOM ? Math.max(dug.chamber().radius(), SHAFT + 1) : dug.chamber().radius();
+	}
+
+	/**
+	 * Whether a planned chamber, with the well over it if it is one's bottom, reaches anywhere from
+	 * {@code low} to {@code high}: rooms over or under each other a few blocks apart do not meet.
+	 */
+	private static boolean level(List<Dug> plan, int index, int low, int high) {
+		Dug dug = plan.get(index);
+		int bottom = dug.chamber().center().getY() - 1;
+		int top = dug.part() == Part.WELL_BOTTOM ? plan.get(dug.from()).chamber().center().getY() : dug.chamber().center().getY() + dug.chamber().height() + 1;
+		return low <= top + 1 && high >= bottom - 1;
 	}
 
 	/** Whether a spot is on the way up to the door, out to six blocks past the hall's wall. */
@@ -280,6 +380,21 @@ public final class NestLayout {
 		boolean floor = false;
 		boolean shell = false;
 		boolean room = false;
+		boolean step = false;
+		boolean shaft = false;
+		for (Well w : wells) {
+			if (y < w.bottom() || y > w.top()) continue;
+			double dx = x - w.x();
+			double dz = z - w.z();
+			double out = Math.sqrt(dx * dx + dz * dz);
+			if (out < SHAFT - 0.5) {
+				if (y == w.bottom()) continue;
+				shaft = true;
+				// Not down the middle, where a ramp has no way round.
+				if (out >= 0.75 && step(w, Math.atan2(dz, dx), y)) step = true;
+			} else if (out < SHAFT + 0.5 && y < w.top()) shell = true;
+		}
+		if (step) return Cell.FLOOR;
 		for (Chamber c : chambers) {
 			int dy = y - c.center.getY();
 			if (dy < 0) continue;
@@ -289,7 +404,8 @@ public final class NestLayout {
 			double outer = flat / sq(c.radius + 0.5) + dy * dy / sq(c.height + 0.5);
 			if (outer > 1) continue;
 			if (dy == 0) {
-				floor = true;
+				// The floor of the room a well is sunk from is open over it.
+				if (!shaft) floor = true;
 				continue;
 			}
 			double inner = flat / sq(c.radius - 0.5) + dy * dy / sq(c.height - 0.5);
@@ -310,8 +426,20 @@ public final class NestLayout {
 		if (passage) return Cell.PASSAGE;
 		if (room) return Cell.ROOM;
 		if (floor) return Cell.FLOOR;
+		if (shaft) return Cell.PASSAGE;
 		if (shell) return Cell.SHELL;
 		return Cell.OUTSIDE;
+	}
+
+	/**
+	 * Whether a well's ramp is underfoot at this angle and height: from its top, where the tunnel
+	 * comes in, down {@link #TURN} a radian round, to its bottom.
+	 */
+	private static boolean step(Well w, double angle, int y) {
+		double round = 2 * Math.PI;
+		double from = ((angle - w.start()) % round + round) % round;
+		long turns = Math.round(((w.top() - y) / TURN - from) / round);
+		return turns >= 0 && w.top() - Math.round((from + turns * round) * TURN) == y;
 	}
 
 	/** The doorway through the hall's wall. */

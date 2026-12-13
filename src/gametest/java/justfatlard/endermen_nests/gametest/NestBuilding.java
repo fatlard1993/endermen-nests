@@ -35,7 +35,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * only of blocks endermen can pick up, a way in from outside to every stash, each stash a barrel
  * carrying its hoard unrolled, a warren with exactly one treasure barrel, and the residents inside,
  * at home and holding something. On an island eight deep a warren's rooms go on it, into it, through
- * it and out under it, each one walked to from the door. And the same nest built a chunk at a time
+ * it and out under it, each one walked to from the door; on one thirty deep, as most are, a warren's
+ * well goes down through it to rooms hanging underneath, walked to down the well's ramp. And the same nest built a chunk at a time
  * comes out block for block the nest built in one go, since worldgen builds it a chunk at a time.
  */
 public final class NestBuilding implements FabricClientGameTest {
@@ -81,6 +82,8 @@ public final class NestBuilding implements FabricClientGameTest {
 			check(warrens == 3, "built " + warrens + " warrens");
 			check(largest >= 10, "the biggest warren built has " + largest + " chambers, which is no colony");
 			check(dug > 0 && hanging > 0, "the warrens have " + dug + " chambers dug lower and " + hanging + " hanging under the island");
+			// High enough for the well's room to hang over y 2, where the End's world ends.
+			through(level, here.atY(110));
 			chunkByChunk(level, here.offset(-30, 0, 40));
 		}));
 	}
@@ -215,6 +218,28 @@ public final class NestBuilding implements FabricClientGameTest {
 			check(Math.abs(b.getBbHeight() - EntityTypes.ENDERMAN.getHeight() / 2) < 0.01, what + "'s young one is " + b.getBbHeight() + " tall");
 		}
 	}
+
+	/** A warren on an island as thick as most outer ones, its well sunk right through to rooms hanging under it. */
+	private static void through(ServerLevel level, BlockPos at) {
+		NestLayout layout = Stage.build(level, NestKind.WARREN, at, 20300807L, DEEP);
+		String what = "the warren on an island " + DEEP + " deep";
+		check(!layout.wells.isEmpty(), what + " sank no well");
+		NestLayout.Well well = layout.wells.getFirst();
+		check(well.bottom() < at.getY() - DEEP, what + "'s well comes out at " + well.bottom() + ", above the underside at " + (at.getY() - DEEP));
+		walls(level, layout, what);
+		reachable(level, layout, what);
+		headroom(level, layout, what);
+		residents(level, layout, what);
+		long hanging = layout.chambers.stream().filter(layout::hangs).count();
+		check(hanging > 0, what + " has no room hanging under it");
+		for (NestLayout.Chamber c : layout.chambers) {
+			if (layout.hangs(c)) check(!level.getBlockState(c.center().below()).isAir(), what + "'s hanging chamber at " + c.center() + " has nothing under its floor");
+		}
+		Stage.clear(level, layout.box().inflatedBy(6));
+	}
+
+	/** How deep most outer islands are under a nest. */
+	private static final int DEEP = 30;
 
 	/**
 	 * Worldgen lays a nest down a chunk at a time, each chunk with a random of its own. Built that
