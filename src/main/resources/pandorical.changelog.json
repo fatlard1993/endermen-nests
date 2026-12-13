@@ -3,6 +3,12 @@
 		"Endermen carry what they take home. Out on the far End islands are their nests: mounds of stolen grass, dirt, sand, moss and pumpkins heaped round a hoard, with the endermen who live there keeping watch, and adding to it. Throw them a block and they will deal."
 	],
 	"versions": {
+		"1.0.1": [
+			"Nests come in every size, from a small tall den to a warren of fifteen chambers, and every chamber is tall enough for an enderman to stand in.",
+			"Every resident takes a block thrown for it, not only the half with an even id.",
+			"Warrens dig rooms down into their islands, and on a thin one through it and out underneath.",
+			"Warrens grow to dozens of chambers, some of them great halls, and sink a well through their island to rooms hanging underneath."
+		],
 		"1.0.0": [
 			"Endermen nests on the outer End islands: dens of one chamber, and now and then a warren of several, built out of nothing but what endermen can pick up (grass, dirt, sand, gravel, clay, moss, pumpkins and melons) with flowers on their roofs.",
 			"Each nest keeps a hoard of trinkets in its stash barrels: pearls, flowers, seeds, nuggets, amethyst, a compass or a clock, sometimes an enchanted book, and in a warren's treasure barrel diamonds, a shulker shell or a rare music disc. With Loot Ender every player finds their own.",
