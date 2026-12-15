@@ -3,7 +3,7 @@
 	"id": "endermen-nests-justfatlard",
 	"version": "${version}",
 	"name": "Endermen Nests",
-	"description": "Endermen carry their stolen blocks home: packrat nests on the outer End islands, a guarded hoard, and endermen who barter for any block you throw them",
+	"description": "Endermen carry stolen blocks home to nests on the outer End islands, with a hoard to raid and blocks to barter",
 	"authors": [
 		"justfatlard"
 	],

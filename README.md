@@ -21,7 +21,7 @@ Nests sit on solid island ground, never hanging out over the void, and never on 
 
 ### Heard before seen
 
-As you come up on a nest you may catch a low murmur of endermen from somewhere ahead. Inside, stolen things shift and settle. (With Pandorical on your client, and its Richer ambience setting on.)
+As you come up on a nest you may catch a low murmur of endermen from somewhere ahead. Inside, stolen things shift and settle. (With the Richer ambience setting on.)
 
 ## The residents
 
@@ -74,14 +74,16 @@ The barrels are ordinary loot containers: they carry a loot table and are rolled
 
 There are no new mobs and no new spawn eggs. Use an enderman spawn egg on an enderman and out comes a baby, as an egg used on a zombie makes a baby zombie. It has no nest: it plays wherever it is, bursts if killed, and grows up in time into a plain enderman. Babies are never found anywhere but the nests otherwise.
 
-## Pandorical
+## For server owners
+
+### Pandorical
 
 Endermen Nests goes on the server and needs [Pandorical](https://github.com/fatlard1993/pandorical) there. A nesting enderman looks like any enderman, to every client, and bartering needs nothing on your side. Players with Pandorical also hear the nests.
 
-## Compatibility
+### Compatibility
 
 Targets the versions in this mod's `gradle.properties`.
 
-## License
+### License
 
 MIT

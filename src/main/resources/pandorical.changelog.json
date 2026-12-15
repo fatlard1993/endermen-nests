@@ -2,6 +2,7 @@
 	"overview": [
 		"Endermen carry what they take home. Out on the far End islands are their nests: mounds of stolen grass, dirt, sand, moss and pumpkins heaped round a hoard, with the endermen who live there keeping watch, and adding to it. Throw them a block and they will deal."
 	],
+	"group": "The world",
 	"versions": {
 		"1.0.1": [
 			"Nests come in every size, from a small tall den to a warren of fifteen chambers, and every chamber is tall enough for an enderman to stand in.",
