@@ -4,6 +4,9 @@
 	],
 	"group": "The world",
 	"versions": {
+		"1.0.3": [
+			"The first time you find a den or a warren it is named Enderman Den or Enderman Warren, where it gave its id."
+		],
 		"1.0.1": [
 			"Nests come in every size, from a small tall den to a warren of fifteen chambers, and every chamber is tall enough for an enderman to stand in.",
 			"Every resident takes a block thrown for it, not only the half with an even id.",
