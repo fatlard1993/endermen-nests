@@ -1,5 +1,7 @@
 # Endermen Nests
 
+<a href="https://fatlard1993.github.io/ender-index/mod/github/fatlard1993/endermen-nests"><img src="https://fatlard1993.github.io/ender-index/badge.svg" alt="Listed on ender index" height="20"></a>
+
 Endermen carry what they take home.
 
 Out on the far islands of the End, past the dragon's island, the endermen have built nests. A nest is a mound heaped up out of nothing but what an enderman can pick up: grass and dirt, podzol and mycelium, sand and gravel, clay and mud, moss, a pumpkin or a melon, and the odd lump of Nether nylium, every block of it carried here. Flowers grow on its roof. Inside are the endermen who live there, and their hoard.
