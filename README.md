@@ -6,8 +6,6 @@ Endermen carry what they take home.
 
 Out on the far islands of the End, past the dragon's island, the endermen have built nests. A nest is a mound heaped up out of nothing but what an enderman can pick up: grass and dirt, podzol and mycelium, sand and gravel, clay and mud, moss, a pumpkin or a melon, and the odd lump of Nether nylium, every block of it carried here. Flowers grow on its roof. Inside are the endermen who live there, and their hoard.
 
-## Screenshots
-
 ![A den on an outer End island: a lumpy mound of grass, dirt, sand, gravel, clay, moss and pumpkin with flowers on its roof, its dark doorway facing the camera](screenshots/den.png)
 ![A warren on the edge of its island: domed chambers heaped across the top, and its well dropping out of the underside to a cluster of rooms hanging below](screenshots/warren.png)
 ![Under an island looking up: a warren's rooms hanging from the underside, each on a drip of earth, over the void](screenshots/underneath.png)
@@ -16,7 +14,7 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 
 ## The nests
 
-- **Den.** A loner's home: one domed chamber, anywhere from a small tall one nine blocks across to a hall twenty-one across, with a stash barrel at the back and two to four endermen at home. Found on the outer islands about as often as End cities.
+- **Den.** A loner's home: one domed chamber, anywhere from a small tall one nine blocks across to a hall twenty-one across, with a stash barrel at the back and two to four grown endermen at home. Found on the outer islands about as often as End cities.
 - **Warren.** Rarer, about one for every five or six dens: a colony. A big hall with rooms dug off it and off each other, each down a walled tunnel, like an ant nest. Most are a hall and a few rooms; now and then one sprawls to dozens of chambers across a whole island, some of them halls of their own twenty blocks across. Some rooms are dug lower than the one they lead off, down a ramp into the island, so a warren is as much under the ground as on it. Most warrens sink a well: a shaft straight down through the island with a ramp winding down its wall, out of the underside into a room hanging under the island, and often more rooms dug off that one, a colony hanging in the void on drips of earth. On a thin island the ramps alone can come out underneath. A warren only spreads as far as its island has ground for it, so the big ones are on the big islands. An enderman lives in every room, about half the rooms keep a stash barrel, and the hall holds the treasure.
 
 Nests sit on solid island ground, never hanging out over the void, and never on the dragon's island or on top of an End city. Inside, along the foot of the walls, is what endermen find worth keeping: flowers, mushrooms and Nether fungus, a pumpkin, a melon, a lump of clay. It is dark in there.
@@ -42,7 +40,7 @@ A barrel nobody is left to guard is just a barrel.
 
 ### The nest grows
 
-While its residents are alive and somebody is near enough for that part of the End to be running, a nest keeps growing. Every ten minutes or so each resident blinks away, comes back a few seconds later holding something it has stolen, walks up to the nest and sets it down on the outside of the walls. The blocks you give it that it could have picked up itself go the same way. The mound grows thicker and lumpier, up to two blocks beyond its first walls, never across its doorway, and never onto anybody standing there. Time with nobody near does not count. With the `mobGriefing` game rule off, as for every enderman, they place nothing.
+While its residents are alive and somebody is near enough for that part of the End to be running, a nest keeps growing. Every ten minutes or so each resident blinks away, comes back a few seconds later holding something it has stolen, walks up to the nest and sets it down on the outside of the walls. The blocks you give it that it could have picked up itself go the same way. The mound grows thicker and lumpier, up to two blocks beyond its first walls, never across its doorway, and never onto anybody standing there. Time with nobody near does not count. With the `mob_griefing` game rule off, as for every enderman, they place nothing.
 
 ## Bartering
 
@@ -63,7 +61,7 @@ A nest is a family: about three grown endermen to every two young. The young are
 
 A nest keeps its numbers. Two grown ones at home together now and then have a young one, while the nest is short of young; a young one takes three days (about an hour of play) to grow up, and then grows up only when the nest wants another grown one. Both go by the nest's split, so as it refills it stays near three to two the whole way, and it never grows past what it started with. Kill all but one and that one stays alone.
 
-Kill a young one and **the whole nest comes for you**, pumpkin or not. And it **bursts**: everybody within a few blocks of it is hurt, worst at its heart, and thrown up to eight blocks off, often into the air, to fall. You, your pet, the ground under your feet, the wall you were hiding behind all go somewhere else. Nothing is destroyed. Chests and the like stay where they are with everything in them, nobody is thrown out over the void, and with `mobGriefing` off only creatures are thrown.
+Kill a young one and **the whole nest comes for you**, pumpkin or not. And it **bursts**: everybody within a few blocks of it is hurt, worst at its heart, and thrown up to eight blocks off, often into the air, to fall. You, your pet, the ground under your feet, the wall you were hiding behind all go somewhere else. Nothing is destroyed. Chests and the like stay where they are with everything in them, nobody is thrown out over the void, and with `mob_griefing` off only creatures are thrown.
 
 ## The loot
 
@@ -74,13 +72,13 @@ The barrels are ordinary loot containers: they carry a loot table and are rolled
 
 ## Babies from an egg
 
-There are no new mobs and no new spawn eggs. Use an enderman spawn egg on an enderman and out comes a baby, as an egg used on a zombie makes a baby zombie. It has no nest: it plays wherever it is, bursts if killed, and grows up in time into a plain enderman. Babies are never found anywhere but the nests otherwise.
+There are no new mobs and no new spawn eggs. Use an enderman spawn egg on an enderman and out comes a baby, as an egg used on a zombie makes a baby zombie. It has no nest: it plays wherever it is, bursts if killed, and grows up in time into a plain enderman.
 
 ## For server owners
 
 ### Pandorical
 
-Endermen Nests goes on the server and needs [Pandorical](https://github.com/fatlard1993/pandorical) there. A nesting enderman looks like any enderman, to every client, and bartering needs nothing on your side. Players with Pandorical also hear the nests.
+Endermen Nests goes on the server and needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) there. A nesting enderman looks like any enderman, to every client, and bartering needs nothing on your side. Players with Pandorical also hear the nests.
 
 ### Compatibility
 
