@@ -38,8 +38,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The pictures for the readme: a den and a warren where the End's own generator puts them, placed by
- * {@code /place structure} as worldgen would, a warren come out under its island seen from below, a
- * look in at a den's hoard, and a resident turning over a block somebody threw it.
+ * {@code /place structure} as worldgen would, a look in at a den's hoard, and the den with a resident
+ * in front of it turning over a block somebody threw it.
  */
 public final class Showcase implements FabricClientGameTest {
 
@@ -54,13 +54,7 @@ public final class Showcase implements FabricClientGameTest {
 
 			NestLayout den = place(server, NestKind.DEN, 0, layout -> true);
 			NestLayout warren = place(server, NestKind.WARREN, 1, layout -> true);
-			NestLayout through = place(server, NestKind.WARREN, 0, Showcase::outUnder);
 			context.waitTicks(20);
-
-			Vec3 denMid = Vec3.atBottomCenterOf(den.origin).add(0, 2, 0);
-			Vec3 denFront = denMid.add(Vec3.atLowerCornerOf(den.entrance.getUnitVec3i()).scale(den.hall() * 2 + 5)).add(4, den.hall() * 0.5, 4);
-			look(server, denFront, denMid);
-			Pictures.shoot(context, connection, "den");
 
 			Vec3 warrenMid = Vec3.atBottomCenterOf(warren.origin).add(0, 2, 0);
 			// Back and up as far as the colony is wide, so all of it is in the picture.
@@ -69,19 +63,12 @@ public final class Showcase implements FabricClientGameTest {
 			look(server, warrenFront, warrenMid);
 			Pictures.shoot(context, connection, "warren");
 
-			// From under the island, up at the lowest room and what it hangs from.
-			NestLayout.Chamber low = through.chambers.stream().min(java.util.Comparator.comparingInt(c -> c.center().getY())).orElseThrow();
-			Vec3 lowMid = Vec3.atBottomCenterOf(low.center());
-			Vec3 away = lowMid.subtract(Vec3.atBottomCenterOf(through.origin)).multiply(1, 0, 1).normalize();
-			look(server, lowMid.add(away.scale(44)).add(away.z * 14, -26, -away.x * 14), lowMid.add(0, 10, 0));
-			Pictures.shoot(context, connection, "underneath");
-
 			// In through the way in, the stash at the back.
 			Vec3 door = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.hall())).add(0, -0.4, 0);
 			look(server, door, Vec3.atCenterOf(den.stashes.getFirst().pos()));
 			Pictures.shoot(context, connection, "hoard");
 
-			// A barter: grass thrown in front of a resident, which has come for it and is turning it over.
+			// The den, with a barter: grass thrown in front of a resident, which has come for it and is turning it over.
 			Vec3 spot = Vec3.atBottomCenterOf(den.origin.relative(den.entrance, den.hall() + 3));
 			server.runOnServer(s -> {
 				ServerLevel end = s.getLevel(Level.END);
@@ -97,13 +84,8 @@ public final class Showcase implements FabricClientGameTest {
 			});
 			context.waitTicks(30);
 			look(server, spot.add(Vec3.atLowerCornerOf(den.entrance.getUnitVec3i()).scale(6)).add(2, 0.5, 2), spot.add(0, 1.6, 0));
-			Pictures.shoot(context, connection, "barter");
+			Pictures.shoot(context, connection, "den");
 		}
-	}
-
-	/** Whether a room of the nest has its floor below the island's underside. */
-	private static boolean outUnder(NestLayout layout) {
-		return layout.chambers.stream().anyMatch(c -> c.center().getY() < layout.origin.getY() - layout.depth);
 	}
 
 	/** The camera in the End, at {@code from}, looking at {@code at}. */
