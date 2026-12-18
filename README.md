@@ -6,16 +6,14 @@ Endermen carry what they take home.
 
 Out on the far islands of the End, past the dragon's island, the endermen have built nests. A nest is a mound heaped up out of nothing but what an enderman can pick up: grass and dirt, podzol and mycelium, sand and gravel, clay and mud, moss, a pumpkin or a melon, and the odd lump of Nether nylium, every block of it carried here. Flowers grow on its roof. Inside are the endermen who live there, and their hoard.
 
-![A den on an outer End island: a lumpy mound of grass, dirt, sand, gravel, clay, moss and pumpkin with flowers on its roof, its dark doorway facing the camera](screenshots/den.png)
-![A warren on the edge of its island: domed chambers heaped across the top, and its well dropping out of the underside to a cluster of rooms hanging below](screenshots/warren.png)
-![Under an island looking up: a warren's rooms hanging from the underside, each on a drip of earth, over the void](screenshots/underneath.png)
-![Inside a den, looking in through the doorway: mushrooms, flowers and pumpkins along the walls, the stash barrel at the back, and a nesting enderman holding a grass block](screenshots/hoard.png)
-![A nesting enderman outside its den holding a grass block somebody threw it, turning it over before it pays](screenshots/barter.png)
+![A den on an outer End island: a lumpy mound of earth, moss, stone and pumpkin with flowers on its roof, nesting endermen in its doorway and one standing outside](screenshots/den.jpg)
 
 ## The nests
 
 - **Den.** A loner's home: one domed chamber, anywhere from a small tall one nine blocks across to a hall twenty-one across, with a stash barrel at the back and two to four grown endermen at home. Found on the outer islands about as often as End cities.
 - **Warren.** Rarer, about one for every five or six dens: a colony. A big hall with rooms dug off it and off each other, each down a walled tunnel, like an ant nest. Most are a hall and a few rooms; now and then one sprawls to dozens of chambers across a whole island, some of them halls of their own twenty blocks across. Some rooms are dug lower than the one they lead off, down a ramp into the island, so a warren is as much under the ground as on it. Most warrens sink a well: a shaft straight down through the island with a ramp winding down its wall, out of the underside into a room hanging under the island, and often more rooms dug off that one, a colony hanging in the void on drips of earth. On a thin island the ramps alone can come out underneath. A warren only spreads as far as its island has ground for it, so the big ones are on the big islands. An enderman lives in every room, about half the rooms keep a stash barrel, and the hall holds the treasure.
+
+![A warren on the edge of its island: domed chambers heaped across the top, and its well dropping out of the underside to a cluster of rooms hanging below](screenshots/warren.jpg)
 
 Nests sit on solid island ground, never hanging out over the void, and never on the dragon's island or on top of an End city. Inside, along the foot of the walls, is what endermen find worth keeping: flowers, mushrooms and Nether fungus, a pumpkin, a melon, a lump of clay. It is dark in there.
 
@@ -35,6 +33,8 @@ A nesting enderman is an ordinary enderman that happens to live at a nest: as st
 ### The hoard is guarded
 
 Open a stash barrel, or break one, while any of the nest's endermen can see you, and **the whole nest comes for you**, not just the one that saw. A carved pumpkin on your head hides you from them, as it hides your eyes. So does not being seen: with every one of them out of sight, behind a wall or away across the island, you can take what you like.
+
+![Inside a den: nesting endermen and a young one among flowers, mushrooms, pumpkins and melons along the walls](screenshots/hoard.jpg)
 
 A barrel nobody is left to guard is just a barrel.
 
