@@ -1,6 +1,6 @@
 # Bartering
 
-Endermen deal in blocks. Throw a block on the ground near a nesting enderman and it comes over to see. What happens next depends on the block:
+Endermen deal in blocks. Throw a block on the ground near a nest and an enderman comes over to see. Any grown enderman deals there, not only the nest's own: one that is passing by, anywhere the nest's residents roam, deals on the nest's behalf just as they do, carries what it keeps to the nest, and goes on its way afterwards. Away from any nest, an enderman pays no attention to a thrown block. What happens next depends on the block:
 
 - **One an enderman could pick up itself** (grass, dirt, sand, gravel, clay, mud, moss, flowers, mushrooms, pumpkins, melons, cactus, nylium): it takes one and keeps it, and gives you nothing for it. It is going on the nest.
 - **A plain, whole block an enderman never could lift** (stone, logs, ores, End stone, a block of diamond): it takes one, turns it over for a moment, and throws you something back.

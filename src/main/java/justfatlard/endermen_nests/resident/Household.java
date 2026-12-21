@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.phys.AABB;
 
-/** Everybody living at one nest, grown and young: those whose home is its middle. */
+/** Everybody living at one nest, grown and young: those whose home is its middle, and no visitor. */
 public record Household(List<Enderman> adults, List<Enderman> young) {
 
 	/**
@@ -21,7 +21,7 @@ public record Household(List<Enderman> adults, List<Enderman> young) {
 		AABB around = new AABB(home).inflate(REACH);
 		List<Enderman> all = level.getEntitiesOfClass(Enderman.class, around, e -> {
 			Keeper keeper = Nesting.keeper(e);
-			return e.isAlive() && keeper != null && home.equals(keeper.home());
+			return e.isAlive() && keeper != null && !keeper.isVisiting() && home.equals(keeper.home());
 		});
 		return new Household(all.stream().filter(e -> !Nesting.isBaby(e)).toList(), all.stream().filter(Nesting::isBaby).toList());
 	}

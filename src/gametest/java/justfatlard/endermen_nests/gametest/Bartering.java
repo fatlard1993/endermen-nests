@@ -8,7 +8,9 @@ import java.util.Map;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.resident.Keeper.Offer;
+import justfatlard.endermen_nests.resident.Household;
 import justfatlard.endermen_nests.resident.Keeper;
+import justfatlard.endermen_nests.resident.Nesting;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -18,6 +20,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Inventory;
@@ -176,6 +180,40 @@ public final class Bartering implements FabricClientGameTest {
 				resident[0].setTarget(null);
 				resident[0].stopBeingAngry();
 				thrown[0].discard();
+			});
+
+			// A plain enderman near the nest deals for it as a resident would, joins nothing, and goes on its way.
+			Enderman[] passer = new Enderman[1];
+			session.onServer(server -> {
+				ServerLevel level = server.overworld();
+				ServerPlayer player = session.player();
+				player.setGameMode(GameType.SURVIVAL);
+				player.removeAllEffects();
+				player.getAbilities().invulnerable = true;
+				for (Enderman other : Stage.residents(level, nest[0])) other.setNoAi(true);
+				BlockPos at = resident[0].blockPosition().relative(Direction.EAST, 3);
+				passer[0] = EntityTypes.ENDERMAN.create(level, EntitySpawnReason.COMMAND);
+				passer[0].snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
+				level.addFreshEntity(passer[0]);
+				check(Nesting.keeper(passer[0]) == null, "a plain enderman came with a keeper");
+				player.getInventory().clearContent();
+				thrown[0] = drop(level, at.relative(Direction.SOUTH, 2), new ItemStack(Items.COBBLESTONE), player);
+			});
+			session.waitTicks(40 + Keeper.EXAMINE + 20);
+			session.onServer(server -> {
+				ServerLevel level = server.overworld();
+				check(!thrown[0].isAlive(), "a plain enderman by the nest left the cobblestone lying; it is at " + passer[0].blockPosition()
+					+ " with keeper " + Nesting.keeper(passer[0]));
+				List<ItemStack> paid = paidOut(level, around[0], passer[0], session.player());
+				check(!paid.isEmpty(), "a plain enderman by the nest took cobblestone and paid nothing");
+				check(!Nesting.isResident(passer[0]), "a visitor counts as one of the nest");
+				check(!Household.of(level, nest[0]).adults().contains(passer[0]),
+					"a visitor counts in the nest's household");
+			});
+			session.waitTicks(Keeper.VISIT_LINGER + 40);
+			session.onServer(server -> {
+				check(Nesting.keeper(passer[0]) == null, "a visitor stayed on after its deal, not a plain enderman again");
+				passer[0].discard();
 				session.player().setGameMode(GameType.CREATIVE);
 			});
 		});

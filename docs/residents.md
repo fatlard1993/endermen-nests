@@ -5,7 +5,7 @@ A nesting enderman is an ordinary enderman that happens to live at a nest: as st
 - **It keeps close to home.** One that strays walks back, or blinks back from further off. It never wanders away for good and never despawns.
 - **It never takes a block.** A plain enderman picks up grass and sand and drops it somewhere else; a nesting one would be taking its own nest apart, so it doesn't.
 - **It brings things home.** See [the nest grows](#the-nest-grows).
-- **It barters.** See [bartering](bartering.md).
+- **It barters.** So does any enderman passing near its nest. See [bartering](bartering.md).
 
 ### The hoard is guarded
 

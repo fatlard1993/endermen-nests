@@ -12,7 +12,7 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 
 - **Dens and warrens** sit on the outer islands of the End. A den is a loner's home; a warren, rarer, is a colony, as much under the ground as on it.
 - **Open a stash barrel while any of the nest's endermen can see you, and the whole nest comes for you.** A carved pumpkin on your head hides you from them, as it hides your eyes.
-- **Endermen deal in blocks.** Throw a block on the ground near a nesting enderman and it comes over to see; something rare it covets pays far better.
+- **Endermen deal in blocks.** Throw a block on the ground near a nest and an enderman comes over to see, one that lives there or one passing by; something rare it covets pays far better.
 - **Kill a young one and the whole nest comes for you**, pumpkin or not, and it bursts, throwing everybody near it up to eight blocks off.
 - **A nest keeps growing** while its residents are alive and somebody is near: each brings home something stolen and sets it down on the walls.
 

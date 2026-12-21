@@ -57,6 +57,10 @@ import org.jspecify.annotations.Nullable;
  * them. A baby, at a nest or hatched from an egg anywhere, never fights, keeps out of a player's
  * way, plays tag and blinks about, and grows up in time; at a nest, only when the nest wants a grown
  * one.
+ *
+ * <p>A plain enderman near a nest when a block is thrown for it visits: it barters on that nest's
+ * behalf, carries what it keeps to the nest, and goes back to being a plain enderman. A visitor is
+ * not one of the household: it breeds nothing, guards nothing, and is not kept at home.
  */
 public final class Keeper {
 
@@ -73,6 +77,8 @@ public final class Keeper {
 	public static final int BARTER_REACH = 10;
 	/** How long it turns a thrown block over before it decides. */
 	public static final int EXAMINE = 50;
+	/** How long a visitor with nothing left to do waits for another block before it goes on its way. */
+	public static final int VISIT_LINGER = 100;
 	/** How high the pile of coveted things in the middle of a nest goes. */
 	public static final int TREASURE_HEIGHT = 2;
 
@@ -114,6 +120,8 @@ public final class Keeper {
 	private @Nullable BlockPos placing;
 	private int sinceBreed;
 	private int nextBreed = -1;
+	/** Not of the nest: a plain enderman stopping by to deal. */
+	private boolean visiting;
 
 	// Not saved: who it is, and what it is in the middle of.
 	private @Nullable Enderman self;
@@ -124,9 +132,11 @@ public final class Keeper {
 	private Offer paying = Offer.IGNORE;
 	private @Nullable Enderman chasing;
 	private int chaseTicks;
+	/** Ticks a visitor has had nothing to do. */
+	private int idle;
 
 	private record Saved(Optional<BlockPos> home, Optional<String> kind, long seed, int rooms, boolean baby, int age,
-			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed, int depth) {}
+			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed, int depth, boolean visiting) {}
 
 	public static final Codec<Keeper> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
 		BlockPos.CODEC.optionalFieldOf("home").forGetter(Saved::home),
@@ -139,7 +149,8 @@ public final class Keeper {
 		Codec.INT.optionalFieldOf("away", 0).forGetter(Saved::away),
 		BlockPos.CODEC.optionalFieldOf("placing").forGetter(Saved::placing),
 		Codec.INT.optionalFieldOf("since_breed", 0).forGetter(Saved::sinceBreed),
-		Codec.INT.optionalFieldOf("depth", 0).forGetter(Saved::depth)
+		Codec.INT.optionalFieldOf("depth", 0).forGetter(Saved::depth),
+		Codec.BOOL.optionalFieldOf("visiting", false).forGetter(Saved::visiting)
 	).apply(i, Saved::new)).xmap(Keeper::new, Keeper::saved);
 
 	private Keeper(Saved saved) {
@@ -154,24 +165,32 @@ public final class Keeper {
 		placing = saved.placing().orElse(null);
 		sinceBreed = saved.sinceBreed();
 		depth = saved.depth();
+		visiting = saved.visiting();
 	}
 
 	private Saved saved() {
 		return new Saved(Optional.ofNullable(home), Optional.ofNullable(kind).map(k -> k.id), seed, rooms, baby, age,
-			sinceTrip, away, Optional.ofNullable(placing), sinceBreed, depth);
+			sinceTrip, away, Optional.ofNullable(placing), sinceBreed, depth, visiting);
 	}
 
 	/** One of a nest, grown or young. */
 	static Keeper of(NestLayout nest, boolean baby) {
 		Keeper keeper = new Keeper(new Saved(Optional.of(nest.origin), Optional.of(nest.kind.id), nest.seed, nest.rooms, baby, 0,
-			0, 0, Optional.empty(), 0, nest.depth));
+			0, 0, Optional.empty(), 0, nest.depth, false));
 		keeper.layout = nest;
+		return keeper;
+	}
+
+	/** A plain enderman come to deal on a nest's behalf. */
+	static Keeper visitor(NestLayout nest) {
+		Keeper keeper = of(nest, false);
+		keeper.visiting = true;
 		return keeper;
 	}
 
 	/** A baby with no nest, from a spawn egg. */
 	static Keeper stray() {
-		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0, 0));
+		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0, 0, false));
 	}
 
 	// For the tests.
@@ -204,6 +223,10 @@ public final class Keeper {
 
 	public @Nullable BlockPos home() {
 		return home;
+	}
+
+	public boolean isVisiting() {
+		return visiting;
 	}
 
 	public @Nullable NestLayout nest() {
@@ -280,12 +303,13 @@ public final class Keeper {
 				new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(self, Player.class, 8.0F),
 				new net.minecraft.world.entity.ai.goal.RandomLookAroundGoal(self));
 		}
+		if (visiting) return List.of(new HoldStillWhileExamining(), new TakeOffering(), new BringHome());
 		return List.of(new HoldStillWhileExamining(), new TakeOffering(), new BringHome(), new GoHome());
 	}
 
 	/** Each goal's priority, in step with {@link #goals}. */
 	int[] priorities() {
-		return baby ? new int[] {0, 1, 2, 3, 4, 5, 6, 7} : new int[] {1, 3, 5, 6};
+		return baby ? new int[] {0, 1, 2, 3, 4, 5, 6, 7} : visiting ? new int[] {1, 3, 5} : new int[] {1, 3, 5, 6};
 	}
 
 	// Every tick.
@@ -293,20 +317,35 @@ public final class Keeper {
 	void tick(ServerLevel level) {
 		if (!dressed || self.isNoAi()) return;
 		if (baby) babyTick(level);
+		else if (visiting) visitorTick(level);
 		else if (nest() != null) residentTick(level);
 	}
 
-	private void residentTick(ServerLevel level) {
-		if (examining > 0) {
-			if (self.getTarget() != null) {
-				// Anger ends the deal: it keeps the block and pays nothing.
-				examining = 0;
-				offeredBy = null;
-				paying = Offer.IGNORE;
-			} else if (--examining == 0) {
-				decide(level);
-			}
+	private void examine(ServerLevel level) {
+		if (examining == 0) return;
+		if (self.getTarget() != null) {
+			// Anger ends the deal: it keeps the block and pays nothing.
+			examining = 0;
+			offeredBy = null;
+			paying = Offer.IGNORE;
+		} else if (--examining == 0) {
+			decide(level);
 		}
+	}
+
+	/** A deal, and whatever it kept put on the nest; then, angry or with nothing more thrown for it, it leaves. */
+	private void visitorTick(ServerLevel level) {
+		examine(level);
+		if (self.getTarget() == null && (examining > 0 || placing != null)) {
+			idle = 0;
+			return;
+		}
+		if (self.getTarget() == null && ++idle < VISIT_LINGER) return;
+		Nesting.leave(self);
+	}
+
+	private void residentTick(ServerLevel level) {
+		examine(level);
 		if (self.getTarget() == null && away == 0) {
 			if (nextBreed < 0) nextBreed = spread(breedInterval);
 			if (++sinceBreed >= nextBreed) {
@@ -577,9 +616,14 @@ public final class Keeper {
 
 	/** Whether it goes for this item lying on the ground: a block, thrown by a player it is not after. */
 	public boolean wants(ItemEntity item) {
+		return wants(self, item);
+	}
+
+	/** Whether this enderman, of a nest or not, would go for this item. */
+	static boolean wants(Enderman enderman, ItemEntity item) {
 		if (!item.isAlive() || judge(item.getItem()) == Offer.IGNORE) return false;
 		if (!(item.getOwner() instanceof Player player) || player.isSpectator()) return false;
-		return self.getTarget() != player && !(self.level() instanceof ServerLevel server && self.isAngryAt(player, server));
+		return enderman.getTarget() != player && !(enderman.level() instanceof ServerLevel server && enderman.isAngryAt(player, server));
 	}
 
 	/**
@@ -691,6 +735,7 @@ public final class Keeper {
 		@Override
 		public void tick() {
 			trying++;
+			idle = 0;
 			self.getLookControl().setLookAt(offering);
 			if (self.distanceToSqr(offering) < 2.5 * 2.5) {
 				take(offering);

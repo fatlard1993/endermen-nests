@@ -25,12 +25,15 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -56,6 +59,10 @@ public final class Nesting {
 	private static final Identifier HEALTH = EndermenNests.id("baby_health");
 	private static final Identifier SPEED = EndermenNests.id("baby_speed");
 	private static final Identifier MEEK = EndermenNests.id("baby_meek");
+	/** Ticks between a plain enderman's looks for a block thrown for it near a nest. */
+	private static final int VISIT_LOOK = 10;
+	/** As far as a nest's home can be from an enderman that might be within its residents' range. */
+	private static final int NEST_SEARCH = Math.max(Keeper.TELEPORT_HOME, NestLayout.FARTHEST + Keeper.PAST_REACH);
 
 	public static void register() {
 		PandoricalApi.content().registerModAssets(EndermenNests.MOD_ID);
@@ -96,18 +103,54 @@ public final class Nesting {
 	/** A grown enderman of a nest. */
 	public static boolean isResident(@Nullable Entity entity) {
 		Keeper keeper = keeper(entity);
-		return keeper != null && !keeper.isBaby() && keeper.home() != null;
+		return keeper != null && !keeper.isBaby() && keeper.home() != null && !keeper.isVisiting();
 	}
 
-	/** Every server tick of an enderman with a keeper, from {@code Enderman.tick}. */
+	/** Every server tick of an enderman, from {@code Enderman.customServerAiStep}. */
 	public static void tick(Enderman enderman, ServerLevel level) {
 		Keeper keeper = enderman.getAttached(KEEPER);
 		if (keeper != null) keeper.tick(level);
+		else if ((enderman.tickCount + enderman.getId()) % VISIT_LOOK == 0) visit(enderman, level);
 	}
 
 	/**
-	 * Puts on what its keeper says it is, once per load: a resident keeps the enderman's goals but
-	 * the pair that take and leave blocks, and adds its own; a baby has its own in place of all of
+	 * A plain enderman with a block thrown for it, anywhere a nest's own residents may roam without
+	 * being fetched home, comes to deal on that nest's behalf as one of its own would.
+	 */
+	static void visit(Enderman enderman, ServerLevel level) {
+		if (enderman.isNoAi() || enderman.getTarget() != null) return;
+		AABB reach = enderman.getBoundingBox().inflate(Keeper.BARTER_REACH);
+		if (level.getEntitiesOfClass(ItemEntity.class, reach, item -> Keeper.wants(enderman, item)).isEmpty()) return;
+		NestLayout nest = nestNear(level, enderman.position());
+		if (nest == null) return;
+		enderman.setAttached(KEEPER, Keeper.visitor(nest));
+		dress(enderman);
+	}
+
+	/** The nest with the nearest middle among those whose residents' range takes in {@code at}. */
+	static @Nullable NestLayout nestNear(ServerLevel level, Vec3 at) {
+		NestLayout nearest = null;
+		for (Enderman resident : level.getEntitiesOfClass(Enderman.class, new AABB(at, at).inflate(NEST_SEARCH), Nesting::isResident)) {
+			Keeper keeper = resident.getAttached(KEEPER);
+			NestLayout nest = keeper.nest();
+			if (nest == null || !keeper.home().closerToCenterThan(at, keeper.teleportHomeRange())) continue;
+			if (nearest == null || keeper.home().distToCenterSqr(at) < nearest.origin.distToCenterSqr(at)) nearest = nest;
+		}
+		return nearest;
+	}
+
+	/** A visitor done dealing: a plain enderman again, with the enderman's own goals back. */
+	static void leave(Enderman enderman) {
+		MobAccess goals = (MobAccess) enderman;
+		goals.endermenNests$goals().removeAllGoals(goal -> true);
+		goals.endermenNests$targets().removeAllGoals(goal -> true);
+		goals.endermenNests$registerGoals();
+		enderman.removeAttached(KEEPER);
+	}
+
+	/**
+	 * Puts on what its keeper says it is, once per load: a resident or a visitor keeps the enderman's
+	 * goals but the pair that take and leave blocks, and adds its own; a baby has its own in place of all of
 	 * them, and its size. Pandorical keeps a model only while the entity is loaded, so it is set here.
 	 */
 	static void dress(Enderman enderman) {
@@ -128,7 +171,7 @@ public final class Nesting {
 		List<Goal> added = keeper.goals();
 		int[] priorities = keeper.priorities();
 		for (int i = 0; i < added.size(); i++) goals.endermenNests$goals().addGoal(priorities[i], added.get(i));
-		if (keeper.home() != null) {
+		if (keeper.home() != null && !keeper.isVisiting()) {
 			enderman.setHomeTo(keeper.home(), keeper.homeRange());
 			enderman.setPersistenceRequired();
 		}
