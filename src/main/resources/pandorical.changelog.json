@@ -4,6 +4,9 @@
 	],
 	"group": "The world",
 	"versions": {
+		"1.0.5": [
+			"Any enderman near a nest barters for it, not only the nest's own, and goes on its way after."
+		],
 		"1.0.3": [
 			"The first time you find a den or a warren it is named Enderman Den or Enderman Warren, where it gave its id."
 		],
