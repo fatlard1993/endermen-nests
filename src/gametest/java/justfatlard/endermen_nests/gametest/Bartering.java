@@ -46,6 +46,13 @@ public final class Bartering implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		Smoke.run(context, Stage.MOD_ID, session -> {
 			judging();
+			// Night, held: in daylight an enderman under the sky blinks off at random, deal or no deal.
+			// And no mobs spawning: any enderman near the nest would come for what is thrown.
+			session.command("gamerule advance_time false");
+			session.command("gamerule spawn_mobs false");
+			session.command("time set midnight");
+			// No trips: one off stealing is gone for seconds, and from a floating island lands far below.
+			Keeper.useTripInterval(Integer.MAX_VALUE / 2);
 			Enderman[] resident = new Enderman[1];
 			ItemEntity[] thrown = new ItemEntity[2];
 			AABB[] around = new AABB[1];
@@ -101,6 +108,13 @@ public final class Bartering implements FabricClientGameTest {
 				check(paid.isEmpty(), "a resident paid " + paid + " for grass it could have picked up itself; "
 					+ whereabouts(server.overworld(), resident[0]) + "; the player is at " + session.player().blockPosition());
 			});
+
+			// Busy setting the grass on its walls, it takes nothing else; the cobblestone waits until it is done.
+			boolean[] walling = {true};
+			for (int t = 0; t < 400 && walling[0]; t += 10) {
+				session.waitTicks(10);
+				session.onServer(server -> walling[0] = Stage.keeper(resident[0]).placing() != null);
+			}
 
 			// One it never could: taken, and paid for. A single one, so it has no second to come back for;
 			// the grass showed it takes one off a stack.
@@ -191,7 +205,8 @@ public final class Bartering implements FabricClientGameTest {
 				player.removeAllEffects();
 				player.getAbilities().invulnerable = true;
 				for (Enderman other : Stage.residents(level, nest[0])) other.setNoAi(true);
-				BlockPos at = resident[0].blockPosition().relative(Direction.EAST, 3);
+				// On the pad in front of the nest, wherever the resident has got to: off its edge is a long fall.
+				BlockPos at = nest[0].origin.relative(nest[0].entrance, nest[0].hall() + 3).above().relative(Direction.EAST, 2);
 				passer[0] = EntityTypes.ENDERMAN.create(level, EntitySpawnReason.COMMAND);
 				passer[0].snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0F, 0F);
 				level.addFreshEntity(passer[0]);
@@ -215,6 +230,7 @@ public final class Bartering implements FabricClientGameTest {
 				check(Nesting.keeper(passer[0]) == null, "a visitor stayed on after its deal, not a plain enderman again");
 				passer[0].discard();
 				session.player().setGameMode(GameType.CREATIVE);
+				Keeper.useTripInterval(Keeper.TRIP_INTERVAL);
 			});
 		});
 	}
