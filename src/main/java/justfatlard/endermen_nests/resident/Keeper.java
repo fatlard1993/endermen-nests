@@ -96,12 +96,17 @@ public final class Keeper {
 	public static final int BREED_INTERVAL = 6000;
 	/** Ticks before a baby can grow up: three Minecraft days, an hour of play. */
 	public static final int GROW_UP = 72000;
-	/** One chance in this, each tick, of a baby blinking for the fun of it. */
-	public static final int BLINK_CHANCE = 300;
+	/** One chance in this, each tick, of a baby blinking for the fun of it: about every two minutes. */
+	public static final int BLINK_CHANCE = 2400;
+	/** One chance in this, each tick a player is within a few blocks, of a baby blinking out of their way. */
+	public static final int SHY_BLINK_CHANCE = 100;
+	/** One chance in this, each time it is offered, of a baby starting a game of tag. */
+	public static final int TAG_CHANCE = 400;
 	private static int tripInterval = TRIP_INTERVAL;
 	private static int breedInterval = BREED_INTERVAL;
 	private static int growUp = GROW_UP;
 	private static int blinkChance = BLINK_CHANCE;
+	private static int tagChance = TAG_CHANCE;
 
 	// Saved.
 	private @Nullable BlockPos home;
@@ -209,6 +214,10 @@ public final class Keeper {
 
 	public static void useBlinkChance(int oneIn) {
 		blinkChance = oneIn;
+	}
+
+	public static void useTagChance(int oneIn) {
+		tagChance = oneIn;
 	}
 
 	// What it is.
@@ -382,7 +391,7 @@ public final class Keeper {
 			return;
 		}
 		Player near = level.getNearestPlayer(self, 3.0);
-		if (near != null && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(near) && random().nextInt(20) == 0) {
+		if (near != null && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(near) && random().nextInt(SHY_BLINK_CHANCE) == 0) {
 			blink();
 		} else if (random().nextInt(blinkChance) == 0) {
 			blink();
@@ -844,7 +853,7 @@ public final class Keeper {
 				ticks = chaseTicks;
 				return true;
 			}
-			if (random().nextInt(80) != 0) return false;
+			if (random().nextInt(tagChance) != 0) return false;
 			List<Enderman> others = self.level().getEntitiesOfClass(Enderman.class, self.getBoundingBox().inflate(12),
 				other -> other != self && other.isAlive() && Nesting.isBaby(other));
 			if (others.isEmpty()) return false;

@@ -91,6 +91,7 @@ public final class Young implements FabricClientGameTest {
 			// Playing, with nobody near: blinking about, and running at each other.
 			session.onServer(server -> {
 				Keeper.useBlinkChance(40);
+				Keeper.useTagChance(80);
 				// Near enough that a young one landed off the platform still ticks, and so comes home.
 				session.player().teleportTo(home[0].getX() + 0.5, home[0].getY() + 12, home[0].getZ() + 24.5);
 				session.player().setGameMode(GameType.CREATIVE);
@@ -111,6 +112,7 @@ public final class Young implements FabricClientGameTest {
 			}
 			session.onServer(server -> {
 				Keeper.useBlinkChance(Keeper.BLINK_CHANCE);
+				Keeper.useTagChance(Keeper.TAG_CHANCE);
 				// A blink can land one past the limit on any tick; what matters is that it is back the next.
 				check(longestAstray[0] <= 2, "a young enderman stayed past " + Keeper.BABY_TELEPORT_HOME + " blocks from home for "
 					+ longestAstray[0] + " ticks");
