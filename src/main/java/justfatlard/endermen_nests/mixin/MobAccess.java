@@ -15,6 +15,9 @@ public interface MobAccess {
 	@Accessor("targetSelector")
 	GoalSelector endermenNests$targets();
 
+	@Accessor("persistenceRequired")
+	void endermenNests$setPersistenceRequired(boolean required);
+
 	@Invoker("registerGoals")
 	void endermenNests$registerGoals();
 }

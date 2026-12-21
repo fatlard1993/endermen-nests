@@ -139,6 +139,16 @@ public final class Nesting {
 		return nearest;
 	}
 
+	/**
+	 * One that has left its nest for good: a grown one a plain enderman again, a young one a stray,
+	 * with nothing keeping it home or keeping it from despawning.
+	 */
+	static void moveOut(Enderman enderman) {
+		enderman.clearHome();
+		((MobAccess) enderman).endermenNests$setPersistenceRequired(false);
+		if (!isBaby(enderman)) leave(enderman);
+	}
+
 	/** A visitor done dealing: a plain enderman again, with the enderman's own goals back. */
 	static void leave(Enderman enderman) {
 		MobAccess goals = (MobAccess) enderman;

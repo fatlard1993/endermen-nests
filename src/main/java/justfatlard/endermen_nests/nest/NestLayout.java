@@ -131,6 +131,11 @@ public final class NestLayout {
 	private final BoundingBox box;
 
 	/** How many live here, grown and young, when the nest is as it should be. */
+	/** Whether a grown one lives in the warren's room {@code i} past the hall: every other room, starting with the first. */
+	private static boolean housed(int i) {
+		return i % 2 == 1;
+	}
+
 	public int population() {
 		return residents.size() + young.size();
 	}
@@ -180,7 +185,7 @@ public final class NestLayout {
 				// Half a turn before where the ramp comes down, where it is highest over the floor.
 				double end = well.start() + (well.top() - well.bottom()) / TURN + Math.PI;
 				BlockPos under = room.center().offset((int) Math.round(Math.cos(end) * 3), 1, (int) Math.round(Math.sin(end) * 3));
-				residents.add(under);
+				if (housed(i)) residents.add(under);
 				nursery.add(under.offset((int) Math.round(-Math.sin(end) * 2), 0, (int) Math.round(Math.cos(end) * 2)));
 				continue;
 			}
@@ -189,7 +194,7 @@ public final class NestLayout {
 				room.center().getX(), room.center().getY(), room.center().getZ(), from.radius() - 1, length - room.radius() + 1));
 			if (dug.part() == Part.WELL_TOP) {
 				// On the bridge the tunnel makes over the well.
-				residents.add(room.center().relative(dug.way().getOpposite(), 2).above());
+				if (housed(i)) residents.add(room.center().relative(dug.way().getOpposite(), 2).above());
 				continue;
 			}
 			// Off both of the room's middle lines, where no tunnel in or out runs.
@@ -197,7 +202,7 @@ public final class NestLayout {
 				stashes.add(new Stash(room.center().relative(dug.way(), 2).relative(dug.way().getClockWise(), 2).above(),
 					dug.way().getOpposite(), NestKind.DEN_HOARD));
 			}
-			residents.add(room.center().relative(dug.way().getClockWise()).above());
+			if (housed(i)) residents.add(room.center().relative(dug.way().getClockWise()).above());
 			nursery.add(room.center().above());
 		}
 		int household = Math.round(residents.size() / ADULTS);

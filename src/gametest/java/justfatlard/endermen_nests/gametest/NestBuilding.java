@@ -199,7 +199,7 @@ public final class NestBuilding implements FabricClientGameTest {
 	private static void residents(ServerLevel level, NestLayout layout, String what) {
 		List<Enderman> found = Stage.residents(level, layout);
 		check(found.size() == layout.residents.size(), what + " has " + found.size() + " residents, not " + layout.residents.size());
-		int least = layout.kind == NestKind.DEN ? 2 : 4;
+		int least = layout.kind == NestKind.DEN ? 2 : 3;
 		check(found.size() >= least, what + " has only " + found.size() + " residents");
 		for (Enderman r : found) {
 			check(layout.origin.equals(Stage.keeper(r).home()), what + "'s resident calls " + Stage.keeper(r).home() + " home");

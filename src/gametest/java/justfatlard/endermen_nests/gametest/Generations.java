@@ -7,6 +7,7 @@ import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.resident.Household;
 import justfatlard.endermen_nests.resident.Keeper;
+import justfatlard.endermen_nests.resident.Nesting;
 import net.minecraft.world.entity.monster.Enderman;
 import justfatlard.pandorical.gametest.Smoke;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -81,6 +82,37 @@ public final class Generations implements FabricClientGameTest {
 				check(household.size() == 1, "a lone resident's nest grew back to " + household.size());
 				Keeper.useBreedInterval(Keeper.BREED_INTERVAL);
 				Keeper.useGrowUp(Keeper.GROW_UP);
+			});
+
+			// Over its number: the extra move out, one at a time, and live on as plain endermen and
+			// strays, free to despawn.
+			List<Enderman> everybody = new java.util.ArrayList<>();
+			session.onServer(server -> {
+				ServerLevel level = server.overworld();
+				nest[0] = Stage.build(level, NestKind.WARREN, nest[0].origin, 777L);
+				Nesting.spawnResident(level, nest[0].origin.above(), nest[0], null, level.getRandom());
+				Nesting.spawnResident(level, nest[0].origin.above(), nest[0], null, level.getRandom());
+				Nesting.spawnBaby(level, nest[0].origin.above(), nest[0], level.getRandom());
+				Household household = Household.of(level, nest[0]);
+				check(household.adults().size() == nest[0].residents.size() + 2 && household.young().size() == nest[0].young.size() + 1,
+					"a warren given two grown and a young one more is " + household.adults().size() + " grown and " + household.young().size() + " young");
+				everybody.addAll(household.adults());
+				everybody.addAll(household.young());
+				Keeper.useMoveOutChance(1);
+			});
+			session.waitTicks(100);
+			session.onServer(server -> {
+				Keeper.useMoveOutChance(Keeper.MOVE_OUT_CHANCE);
+				Household household = Household.of(server.overworld(), nest[0]);
+				check(household.adults().size() == nest[0].residents.size() && household.young().size() == nest[0].young.size(),
+					"an over-full warren thinned to " + household.adults().size() + " grown and " + household.young().size() + " young, not "
+						+ nest[0].residents.size() + " and " + nest[0].young.size());
+				for (Enderman e : everybody) {
+					if (household.adults().contains(e) || household.young().contains(e)) continue;
+					Keeper keeper = Nesting.keeper(e);
+					check(keeper == null || keeper.home() == null, "one that moved out still calls its nest home");
+					check(!e.isPersistenceRequired() && !e.hasHome(), "one that moved out is still kept from despawning or kept home");
+				}
 			});
 		});
 	}
