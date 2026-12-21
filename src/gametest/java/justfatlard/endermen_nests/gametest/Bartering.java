@@ -154,6 +154,45 @@ public final class Bartering implements FabricClientGameTest {
 				session.onServer(server -> placing[0] = Stage.keeper(resident[0]).placing() != null);
 			}
 
+			// One it cannot get to, nearest, sealed in a block of End stone too wide to reach into from
+			// beside it and too tall from on top: given up on, and the next one taken. In a pen, so in
+			// the time it spends trying it cannot wander off the edge of the island.
+			ItemEntity[] sealed = new ItemEntity[1];
+			BlockPos[] pen = new BlockPos[1];
+			session.onServer(server -> {
+				ServerLevel level = server.overworld();
+				session.player().getInventory().clearContent();
+				BlockPos middle = nest[0].origin.relative(nest[0].entrance, nest[0].hall() + 3).above();
+				pen[0] = middle;
+				for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-7, -1, -7), middle.offset(7, 3, 7))) {
+					boolean wall = Math.abs(pos.getX() - middle.getX()) == 7 || Math.abs(pos.getZ() - middle.getZ()) == 7;
+					level.setBlock(pos, pos.getY() < middle.getY() || wall ? Blocks.END_STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+				}
+				resident[0].snapTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, 0F, 0F);
+				resident[0].setCarriedBlock(null);
+				BlockPos cell = middle.relative(Direction.EAST, 4);
+				for (BlockPos pos : BlockPos.betweenClosed(cell.offset(-2, 0, -2), cell.offset(2, 3, 2))) {
+					level.setBlock(pos, Blocks.END_STONE.defaultBlockState(), 3);
+				}
+				level.setBlock(cell, Blocks.AIR.defaultBlockState(), 3);
+				sealed[0] = drop(level, cell, new ItemStack(Items.STONE), session.player());
+				thrown[0] = drop(level, middle.relative(Direction.WEST, 6), new ItemStack(Items.COBBLESTONE), session.player());
+			});
+			session.waitTicks(2 * Keeper.OFFERING_TRIES + 60 + Keeper.EXAMINE + 40);
+			session.onServer(server -> {
+				ServerLevel level = server.overworld();
+				check(sealed[0].isAlive(), "a resident got to a block sealed in End stone");
+				check(!thrown[0].isAlive(), "a resident stuck on a block it cannot get to left the next one lying; "
+					+ whereabouts(level, resident[0]));
+				sealed[0].discard();
+				thrown[0].discard();
+				for (BlockPos pos : BlockPos.betweenClosed(pen[0].offset(-7, 0, -7), pen[0].offset(7, 3, 7))) {
+					level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+				}
+				resident[0].snapTo(pen[0].getX() + 0.5, pen[0].getY(), pen[0].getZ() + 0.5, 0F, 0F);
+				resident[0].setCarriedBlock(null);
+			});
+
 			// A chest, named: thrown straight back, whole and as it came.
 			chest[0] = new ItemStack(Items.CHEST, 2);
 			chest[0].set(DataComponents.CUSTOM_NAME, Component.literal("Granny's things"));

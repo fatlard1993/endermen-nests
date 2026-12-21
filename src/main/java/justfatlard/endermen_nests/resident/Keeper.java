@@ -75,6 +75,8 @@ public final class Keeper {
 	public static final int PAST_REACH = 16;
 	/** How far off it notices a block thrown for it. */
 	public static final int BARTER_REACH = 10;
+	/** How many of its goal's ticks, each every other game tick, it tries to get to a thrown block before it gives up on it. */
+	public static final int OFFERING_TRIES = 200;
 	/** How long it turns a thrown block over before it decides. */
 	public static final int EXAMINE = 50;
 	/** How long a visitor with nothing left to do waits for another block before it goes on its way. */
@@ -741,6 +743,8 @@ public final class Keeper {
 		private @Nullable ItemEntity offering;
 		private int trying;
 		private int untilLook;
+		/** Offerings it could not get to, passed over for the rest while they lie there. */
+		private final List<ItemEntity> outOfReach = new ArrayList<>();
 
 		TakeOffering() {
 			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -754,7 +758,9 @@ public final class Keeper {
 			// odd or even by its id, and a test of tickCount % 10 never comes round for half of them.
 			if (--untilLook > 0) return false;
 			untilLook = reducedTickDelay(10);
-			List<ItemEntity> near = self.level().getEntitiesOfClass(ItemEntity.class, self.getBoundingBox().inflate(BARTER_REACH), Keeper.this::wants);
+			outOfReach.removeIf(item -> !item.isAlive());
+			List<ItemEntity> near = self.level().getEntitiesOfClass(ItemEntity.class, self.getBoundingBox().inflate(BARTER_REACH),
+				item -> wants(item) && !outOfReach.contains(item));
 			if (near.isEmpty()) return false;
 			near.sort((a, b) -> Double.compare(self.distanceToSqr(a), self.distanceToSqr(b)));
 			offering = near.getFirst();
@@ -769,7 +775,7 @@ public final class Keeper {
 
 		@Override
 		public boolean canContinueToUse() {
-			return offering != null && wants(offering) && self.getTarget() == null && examining == 0 && trying < 200;
+			return offering != null && wants(offering) && self.getTarget() == null && examining == 0 && trying < OFFERING_TRIES;
 		}
 
 		@Override
@@ -787,6 +793,7 @@ public final class Keeper {
 
 		@Override
 		public void stop() {
+			if (offering != null && trying >= OFFERING_TRIES) outOfReach.add(offering);
 			offering = null;
 		}
 	}
