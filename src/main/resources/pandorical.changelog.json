@@ -4,6 +4,10 @@
 	],
 	"group": "The world",
 	"versions": {
+		"1.0.6": [
+			"Young endermen blink about far less often, and start games of tag less often, so a nest is quieter.",
+			"A warren houses a grown enderman in every other room, not every one, and a crowded nest thins out as some move away."
+		],
 		"1.0.5": [
 			"Any enderman near a nest barters for it, not only the nest's own, and goes on its way after."
 		],
