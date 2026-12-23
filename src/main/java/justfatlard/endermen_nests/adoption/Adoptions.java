@@ -103,6 +103,13 @@ public final class Adoptions extends SavedData {
 		return nest == null ? Tier.STRANGER : nest.tier(player);
 	}
 
+	/** Whatever they were to it, they are this now; a stranger is nobody it has met. */
+	void set(NestLayout nest, UUID player, Tier tier) {
+		if (tier == Tier.STRANGER) ended(nest.origin, player);
+		else at(nest).trust.put(player, Trust.at(tier));
+		setDirty();
+	}
+
 	/** A block of theirs the nest kept or paid for. */
 	public void dealt(NestLayout nest, UUID player, boolean coveted, long day) {
 		at(nest).trust.computeIfAbsent(player, p -> new Trust()).dealt(coveted, day);

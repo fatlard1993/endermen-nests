@@ -32,6 +32,10 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 
 Endermen Nests goes on the server and needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) there. A nesting enderman looks like any enderman, to every client, and bartering needs nothing on your side. Players with Pandorical also hear the nests.
 
+### Trying a nest's trust
+
+At a nest with an enderman at home, an op can type `/nest trust stranger`, `known`, `neighbour` or `family` to stand with it as if they had earned it. It replaces whatever trust that nest had in them, and says what that was. `stranger` makes the nest forget them. Nobody else's standing changes, nor any other nest's.
+
 ### Compatibility
 
 Targets the versions in this mod's `gradle.properties`.

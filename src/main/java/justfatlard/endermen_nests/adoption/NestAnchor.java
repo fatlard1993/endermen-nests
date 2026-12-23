@@ -1,5 +1,7 @@
 package justfatlard.endermen_nests.adoption;
 
+import justfatlard.pandorical.api.PandoricalApi;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
@@ -22,6 +24,8 @@ public final class NestAnchor {
 	private static final int COUNT = 100;
 
 	public static void register() {
+		PandoricalApi.commandHelp().describe("/nest trust", "Be a stranger, known, a neighbour or family to the endermen's nest you are at");
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> NestCommand.register(dispatcher));
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (!(level instanceof ServerLevel server) || player.isSpectator() || building(player)) return InteractionResult.PASS;
 			BlockPos pos = hit.getBlockPos();

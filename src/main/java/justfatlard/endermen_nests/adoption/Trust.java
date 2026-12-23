@@ -51,6 +51,22 @@ final class Trust {
 
 	Trust() {}
 
+	/** As one who has just come to {@code tier}. */
+	static Trust at(Tier tier) {
+		int points = switch (tier) {
+			case STRANGER -> 0;
+			case KNOWN -> KNOWN;
+			case NEIGHBOUR -> NEIGHBOUR;
+			case FAMILY -> FAMILY;
+		};
+		int days = switch (tier) {
+			case STRANGER, KNOWN -> 0;
+			case NEIGHBOUR -> NEIGHBOUR_DAYS;
+			case FAMILY -> FAMILY_DAYS;
+		};
+		return new Trust(points, days, 0, 0, 0, 0, 0);
+	}
+
 	private Trust(int points, int days, long day, int plainToday, int today, int nearToday, long robbedUntil) {
 		this.points = points;
 		this.days = days;

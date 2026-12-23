@@ -152,7 +152,7 @@ public final class Nesting {
 	}
 
 	/** The nest with the nearest middle among those whose residents' range takes in {@code at}. */
-	static @Nullable NestLayout nestNear(ServerLevel level, Vec3 at) {
+	public static @Nullable NestLayout nestNear(ServerLevel level, Vec3 at) {
 		NestLayout nearest = null;
 		for (Enderman resident : level.getEntitiesOfClass(Enderman.class, new AABB(at, at).inflate(NEST_SEARCH), Nesting::isResident)) {
 			Keeper keeper = resident.getAttached(KEEPER);
