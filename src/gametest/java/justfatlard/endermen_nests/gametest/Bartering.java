@@ -96,8 +96,9 @@ public final class Bartering implements FabricClientGameTest {
 					+ whereabouts(server.overworld(), resident[0]) + ", placing " + Stage.keeper(resident[0]).placing()
 					+ ", away " + Stage.keeper(resident[0]).isAway());
 				check(thrown[0].getItem().getCount() == 2, "a resident took " + (3 - thrown[0].getItem().getCount()) + " of three grass blocks, not one");
-				// The rest of the stack, gone before the player can pick it back up and count it as pay.
+				// The rest of the stack, and out of the player's hands if they stood near enough to have it back already: it is not pay.
 				thrown[0].discard();
+				session.player().getInventory().clearContent();
 			});
 			session.waitTicks(Keeper.EXAMINE + 20);
 			session.onServer(server -> {
