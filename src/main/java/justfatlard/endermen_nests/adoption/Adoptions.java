@@ -139,6 +139,15 @@ public final class Adoptions extends SavedData {
 		setDirty();
 	}
 
+	/** Killed one of its grown endermen, in a fight the player started. */
+	public void killed(BlockPos home, UUID player) {
+		Nest nest = nests.get(home);
+		Trust trust = nest == null ? null : nest.trust.get(player);
+		if (trust == null) return;
+		trust.killed();
+		setDirty();
+	}
+
 	/** Killed one of its young: whatever was between them is over. */
 	public void ended(BlockPos home, UUID player) {
 		Nest nest = nests.get(home);

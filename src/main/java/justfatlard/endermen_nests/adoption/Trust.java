@@ -26,6 +26,8 @@ final class Trust {
 	static final int LIVED = 12000;
 
 	static final int ROBBERY = 12;
+	/** One of its grown endermen: half of all the trust there is, so the second leaves none. */
+	static final int KILLING = 18;
 	/** Ticks one robbery lasts: every barrel touched in it is the same one. */
 	static final int ROBBERY_LASTS = 1200;
 
@@ -93,5 +95,9 @@ final class Trust {
 		if (now < robbedUntil) return;
 		robbedUntil = now + ROBBERY_LASTS;
 		points = Math.max(0, points - ROBBERY);
+	}
+
+	void killed() {
+		points = Math.max(0, points - KILLING);
 	}
 }

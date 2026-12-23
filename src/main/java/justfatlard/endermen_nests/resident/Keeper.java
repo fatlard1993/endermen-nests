@@ -4,8 +4,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import justfatlard.endermen_nests.EndermenNests;
 import justfatlard.endermen_nests.adoption.Adoptions;
@@ -15,6 +17,7 @@ import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.Stolen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -140,6 +143,8 @@ public final class Keeper {
 	private boolean visiting;
 	/** What it is doing with an anchor somebody threw it, if it has one. */
 	private @Nullable AnchorErrand errand;
+	/** The players who started the fight it is in: struck it before it came for them, or wronged its nest. */
+	private final Set<UUID> starters = new HashSet<>();
 
 	// Not saved: who it is, and what it is in the middle of.
 	private @Nullable Enderman self;
@@ -155,7 +160,7 @@ public final class Keeper {
 
 	private record Saved(Optional<BlockPos> home, Optional<String> kind, long seed, int rooms, boolean baby, int age,
 			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed, int depth, boolean visiting,
-			Optional<AnchorErrand> errand) {}
+			Optional<AnchorErrand> errand, List<UUID> starters) {}
 
 	public static final Codec<Keeper> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
 		BlockPos.CODEC.optionalFieldOf("home").forGetter(Saved::home),
@@ -170,7 +175,8 @@ public final class Keeper {
 		Codec.INT.optionalFieldOf("since_breed", 0).forGetter(Saved::sinceBreed),
 		Codec.INT.optionalFieldOf("depth", 0).forGetter(Saved::depth),
 		Codec.BOOL.optionalFieldOf("visiting", false).forGetter(Saved::visiting),
-		AnchorErrand.CODEC.optionalFieldOf("errand").forGetter(Saved::errand)
+		AnchorErrand.CODEC.optionalFieldOf("errand").forGetter(Saved::errand),
+		UUIDUtil.STRING_CODEC.listOf().optionalFieldOf("starters", List.of()).forGetter(Saved::starters)
 	).apply(i, Saved::new)).xmap(Keeper::new, Keeper::saved);
 
 	private Keeper(Saved saved) {
@@ -187,18 +193,19 @@ public final class Keeper {
 		depth = saved.depth();
 		visiting = saved.visiting();
 		errand = saved.errand().orElse(null);
+		starters.addAll(saved.starters());
 	}
 
 	private Saved saved() {
 		return new Saved(Optional.ofNullable(home), Optional.ofNullable(kind).map(k -> k.id), seed, rooms, baby, age,
 			sinceTrip, away, Optional.ofNullable(placing), sinceBreed, depth, visiting,
-			Optional.ofNullable(errand));
+			Optional.ofNullable(errand), List.copyOf(starters));
 	}
 
 	/** One of a nest, grown or young. */
 	static Keeper of(NestLayout nest, boolean baby) {
 		Keeper keeper = new Keeper(new Saved(Optional.of(nest.origin), Optional.of(nest.kind.id), nest.seed, nest.rooms, baby, 0,
-			0, 0, Optional.empty(), 0, nest.depth, false, Optional.empty()));
+			0, 0, Optional.empty(), 0, nest.depth, false, Optional.empty(), List.of()));
 		keeper.layout = nest;
 		return keeper;
 	}
@@ -213,7 +220,7 @@ public final class Keeper {
 	/** A baby with no nest, from a spawn egg. */
 	static Keeper stray() {
 		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0, 0, false,
-			Optional.empty()));
+			Optional.empty(), List.of()));
 	}
 
 	// For the tests.
@@ -325,9 +332,28 @@ public final class Keeper {
 
 	/** Set on a player for raiding its nest's hoard or killing its young, and stay angry a while. */
 	public void angerAt(Player player) {
+		starters.add(player.getUUID());
 		self.setTarget(player);
 		self.setPersistentAngerTarget(EntityReference.of(player));
 		self.startPersistentAngerTimer();
+	}
+
+	/** Hit by a player: they started it, unless it was after them already. */
+	void struckBy(Player player) {
+		if (!isAfter(player)) starters.add(player.getUUID());
+	}
+
+	boolean startedBy(Player player) {
+		return starters.contains(player.getUUID());
+	}
+
+	private boolean isAfter(Player player) {
+		return self.getTarget() == player || self.isAngryAt(player, (ServerLevel) self.level());
+	}
+
+	/** Once it has calmed down, whoever started the last fight has not started the next. */
+	private void calmDown() {
+		if (self.getTarget() == null && !self.isAngry() && self.getLastHurtByMob() == null) starters.clear();
 	}
 
 	/** The goals for what it is, on top of or in place of the enderman's own. */
@@ -357,6 +383,7 @@ public final class Keeper {
 
 	void tick(ServerLevel level) {
 		if (!dressed || self.isNoAi()) return;
+		if (!starters.isEmpty()) calmDown();
 		if (baby) babyTick(level);
 		else if (errand != null) runErrand(level);
 		else if (visiting) visitorTick(level);

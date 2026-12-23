@@ -9,7 +9,7 @@ A nesting enderman is an ordinary enderman that happens to live at a nest: as st
 
 ### The hoard is guarded
 
-Open a stash barrel, or break one, while any of the nest's endermen can see you, and **the whole nest comes for you**, not just the one that saw. A carved pumpkin on your head hides you from them, as it hides your eyes. So does not being seen: with every one of them out of sight, behind a wall or away across the island, you can take what you like. If the nest [trusted you](adoption.md), being seen costs you a good part of that.
+Open a stash barrel, or break one, while any of the nest's endermen can see you, and **the whole nest comes for you**, not just the one that saw. A carved pumpkin on your head hides you from them, as it hides your eyes. So does not being seen: with every one of them out of sight, behind a wall or away across the island, you can take what you like. If the nest [trusted you](adoption.md), being seen costs you a good part of that. Killing one of them costs you more.
 
 ![Inside a den: nesting endermen and a young one among flowers, mushrooms, pumpkins and melons along the walls](../screenshots/hoard.jpg)
 

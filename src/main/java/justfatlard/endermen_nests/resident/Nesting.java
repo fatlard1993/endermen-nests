@@ -79,7 +79,15 @@ public final class Nesting {
 		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			Keeper keeper = keeper(entity);
-			if (keeper != null && entity.level() instanceof ServerLevel level) keeper.dropAnchor(level);
+			if (keeper == null || !(entity.level() instanceof ServerLevel level)) return;
+			if (source.getEntity() instanceof Player player && player.canBeSeenAsEnemy() && isResident(entity) && keeper.startedBy(player)) {
+				Adoptions.of(level).killed(keeper.home(), player.getUUID());
+			}
+			keeper.dropAnchor(level);
+		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+			if (source.getEntity() instanceof Player player && isResident(entity)) keeper(entity).struckBy(player);
+			return true;
 		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (!(level instanceof ServerLevel server) || !(entity instanceof Enderman parent) || player.isSpectator()) return InteractionResult.PASS;
