@@ -1,9 +1,12 @@
 package justfatlard.endermen_nests.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import justfatlard.endermen_nests.resident.Nesting;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enderman;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,5 +25,18 @@ public abstract class EndermanMixin {
 	@Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
 	private void endermenNests$meek(LivingEntity target, CallbackInfo ci) {
 		if (target != null && Nesting.isBaby((Enderman) (Object) this)) ci.cancel();
+	}
+
+	/** A nest's endermen do not mind somebody they know looking at them. */
+	@ModifyReturnValue(method = "isBeingStaredBy", at = @At("RETURN"))
+	private boolean endermenNests$knows(boolean stared, Player player) {
+		return stared && !Nesting.letsLook((Enderman) (Object) this, player);
+	}
+
+	/** An anchor it was given is dropped as the stack it came as, not as the block it shows in its arms. */
+	@Inject(method = "dropCustomDeathLoot", at = @At("HEAD"))
+	private void endermenNests$notTwice(ServerLevel level, DamageSource source, boolean byPlayer, CallbackInfo ci) {
+		Enderman self = (Enderman) (Object) this;
+		if (Nesting.keeper(self) != null && Nesting.keeper(self).hasAnchor()) self.setCarriedBlock(null);
 	}
 }

@@ -4,6 +4,14 @@
 	],
 	"group": "The world",
 	"versions": {
+		"1.1.0": [
+			"A nest can take you in. Deal with one and live near it, day after day, and it comes to trust you: only so much in a day, and blocks it covets count for more.",
+			"Throw a nest a respawn anchor to see where you stand. A stranger's is thrown straight back, somebody it knows has theirs turned over and tossed back, a neighbour's is carried in and brought out again, and family's is set down in the main chamber.",
+			"An anchor a nest has set down works in the End, for everybody that nest calls family, at a charge of glowstone each time. For anybody else it does nothing. One you place yourself still explodes.",
+			"Once a nest knows you, its own endermen do not mind you looking them in the eye.",
+			"Robbing a nest's hoard costs you its trust, and killing one of its young ends it. When nobody is family any more, an enderman pulls up the anchor and throws it back.",
+			"An enderman that cannot get to a block thrown for it passes it over for the next one, instead of trying for it until it despawns."
+		],
 		"1.0.6": [
 			"Young endermen blink about far less often, and start games of tag less often, so a nest is quieter.",
 			"A warren houses a grown enderman in every other room, not every one, and a crowded nest thins out as some move away."

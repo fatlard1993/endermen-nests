@@ -13,6 +13,7 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 - **Dens and warrens** sit on the outer islands of the End. A den is a loner's home; a warren, rarer, is a colony, as much under the ground as on it.
 - **Open a stash barrel while any of the nest's endermen can see you, and the whole nest comes for you.** A carved pumpkin on your head hides you from them, as it hides your eyes.
 - **Endermen deal in blocks.** Throw a block on the ground near a nest and an enderman comes over to see, one that lives there or one passing by; something rare it covets pays far better.
+- **A nest can take you in.** Deal with one and live by it, day after day, and it comes to trust you. Throw it a respawn anchor: how it comes back says what the nest makes of you, and for family it is set down inside, the only anchor that works in the End.
 - **Kill a young one and the whole nest comes for you**, pumpkin or not, and it bursts, throwing everybody near it up to eight blocks off.
 - **A nest keeps growing** while its residents are alive and somebody is near: each brings home something stolen and sets it down on the walls.
 
@@ -21,6 +22,7 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 - [The nests](docs/nests.md): dens and warrens, where they sit, what is inside, and the sound of one.
 - [The residents](docs/residents.md): how a nesting enderman differs from a plain one, the guarded hoard, and how the nest grows.
 - [Bartering](docs/bartering.md): which blocks it keeps, which it pays for, which it covets, and which it throws back.
+- [Taken in by a nest](docs/adoption.md): how a nest comes to trust you, the anchor it sets down for family, and how to lose both.
 - [The young](docs/young.md): the family, how a nest keeps its numbers, what a young one does when killed, and babies from an egg.
 - [The loot](docs/loot.md): the stash barrel, a warren's treasure barrel, and Loot Ender.
 

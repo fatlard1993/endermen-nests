@@ -1,6 +1,6 @@
 # The residents
 
-A nesting enderman is an ordinary enderman that happens to live at a nest: as strong, as quick to teleport, as dangerous to look in the eye. Living there, it behaves differently in four ways:
+A nesting enderman is an ordinary enderman that happens to live at a nest: as strong, as quick to teleport, as dangerous to look in the eye, unless its nest [knows you](adoption.md). Living there, it behaves differently in four ways:
 
 - **It keeps close to home.** One that strays walks back, or blinks back from further off. It never wanders away for good and never despawns.
 - **It never takes a block.** A plain enderman picks up grass and sand and drops it somewhere else; a nesting one would be taking its own nest apart, so it doesn't.
@@ -9,7 +9,7 @@ A nesting enderman is an ordinary enderman that happens to live at a nest: as st
 
 ### The hoard is guarded
 
-Open a stash barrel, or break one, while any of the nest's endermen can see you, and **the whole nest comes for you**, not just the one that saw. A carved pumpkin on your head hides you from them, as it hides your eyes. So does not being seen: with every one of them out of sight, behind a wall or away across the island, you can take what you like.
+Open a stash barrel, or break one, while any of the nest's endermen can see you, and **the whole nest comes for you**, not just the one that saw. A carved pumpkin on your head hides you from them, as it hides your eyes. So does not being seen: with every one of them out of sight, behind a wall or away across the island, you can take what you like. If the nest [trusted you](adoption.md), being seen costs you a good part of that.
 
 ![Inside a den: nesting endermen and a young one among flowers, mushrooms, pumpkins and melons along the walls](../screenshots/hoard.jpg)
 

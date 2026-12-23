@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import justfatlard.endermen_nests.EndermenNests;
+import justfatlard.endermen_nests.adoption.Adoptions;
+import justfatlard.endermen_nests.adoption.Tier;
 import justfatlard.endermen_nests.nest.NestKind;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.Stolen;
@@ -33,6 +35,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -61,6 +64,9 @@ import org.jspecify.annotations.Nullable;
  * <p>A plain enderman near a nest when a block is thrown for it visits: it barters on that nest's
  * behalf, carries what it keeps to the nest, and goes back to being a plain enderman. A visitor is
  * not one of the household: it breeds nothing, guards nothing, and is not kept at home.
+ *
+ * <p>A respawn anchor is no barter: whoever picks one up is on an {@link AnchorErrand}, and does
+ * nothing else until it is off its hands.
  */
 public final class Keeper {
 
@@ -132,6 +138,8 @@ public final class Keeper {
 	private int nextBreed = -1;
 	/** Not of the nest: a plain enderman stopping by to deal. */
 	private boolean visiting;
+	/** What it is doing with an anchor somebody threw it, if it has one. */
+	private @Nullable AnchorErrand errand;
 
 	// Not saved: who it is, and what it is in the middle of.
 	private @Nullable Enderman self;
@@ -146,7 +154,8 @@ public final class Keeper {
 	private int idle;
 
 	private record Saved(Optional<BlockPos> home, Optional<String> kind, long seed, int rooms, boolean baby, int age,
-			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed, int depth, boolean visiting) {}
+			int sinceTrip, int away, Optional<BlockPos> placing, int sinceBreed, int depth, boolean visiting,
+			Optional<AnchorErrand> errand) {}
 
 	public static final Codec<Keeper> CODEC = RecordCodecBuilder.<Saved>create(i -> i.group(
 		BlockPos.CODEC.optionalFieldOf("home").forGetter(Saved::home),
@@ -160,7 +169,8 @@ public final class Keeper {
 		BlockPos.CODEC.optionalFieldOf("placing").forGetter(Saved::placing),
 		Codec.INT.optionalFieldOf("since_breed", 0).forGetter(Saved::sinceBreed),
 		Codec.INT.optionalFieldOf("depth", 0).forGetter(Saved::depth),
-		Codec.BOOL.optionalFieldOf("visiting", false).forGetter(Saved::visiting)
+		Codec.BOOL.optionalFieldOf("visiting", false).forGetter(Saved::visiting),
+		AnchorErrand.CODEC.optionalFieldOf("errand").forGetter(Saved::errand)
 	).apply(i, Saved::new)).xmap(Keeper::new, Keeper::saved);
 
 	private Keeper(Saved saved) {
@@ -176,17 +186,19 @@ public final class Keeper {
 		sinceBreed = saved.sinceBreed();
 		depth = saved.depth();
 		visiting = saved.visiting();
+		errand = saved.errand().orElse(null);
 	}
 
 	private Saved saved() {
 		return new Saved(Optional.ofNullable(home), Optional.ofNullable(kind).map(k -> k.id), seed, rooms, baby, age,
-			sinceTrip, away, Optional.ofNullable(placing), sinceBreed, depth, visiting);
+			sinceTrip, away, Optional.ofNullable(placing), sinceBreed, depth, visiting,
+			Optional.ofNullable(errand));
 	}
 
 	/** One of a nest, grown or young. */
 	static Keeper of(NestLayout nest, boolean baby) {
 		Keeper keeper = new Keeper(new Saved(Optional.of(nest.origin), Optional.of(nest.kind.id), nest.seed, nest.rooms, baby, 0,
-			0, 0, Optional.empty(), 0, nest.depth, false));
+			0, 0, Optional.empty(), 0, nest.depth, false, Optional.empty()));
 		keeper.layout = nest;
 		return keeper;
 	}
@@ -200,7 +212,8 @@ public final class Keeper {
 
 	/** A baby with no nest, from a spawn egg. */
 	static Keeper stray() {
-		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0, 0, false));
+		return new Keeper(new Saved(Optional.empty(), Optional.empty(), 0L, Integer.MAX_VALUE, true, 0, 0, 0, Optional.empty(), 0, 0, false,
+			Optional.empty()));
 	}
 
 	// For the tests.
@@ -280,6 +293,15 @@ public final class Keeper {
 		return examining > 0;
 	}
 
+	@Nullable AnchorErrand errand() {
+		return errand;
+	}
+
+	/** Whether it has somebody's respawn anchor in its arms. */
+	public boolean hasAnchor() {
+		return errand != null;
+	}
+
 	boolean dressed() {
 		return dressed;
 	}
@@ -321,13 +343,14 @@ public final class Keeper {
 				new net.minecraft.world.entity.ai.goal.LookAtPlayerGoal(self, Player.class, 8.0F),
 				new net.minecraft.world.entity.ai.goal.RandomLookAroundGoal(self));
 		}
-		if (visiting) return List.of(new HoldStillWhileExamining(), new TakeOffering(), new BringHome());
-		return List.of(new HoldStillWhileExamining(), new TakeOffering(), new BringHome(), new GoHome());
+		Goal run = new AnchorErrand.Run(self, this);
+		if (visiting) return List.of(run, new HoldStillWhileExamining(), new TakeOffering(), new BringHome());
+		return List.of(run, new HoldStillWhileExamining(), new TakeOffering(), new BringHome(), new GoHome());
 	}
 
 	/** Each goal's priority, in step with {@link #goals}. */
 	int[] priorities() {
-		return baby ? new int[] {0, 1, 2, 3, 4, 5, 6, 7} : visiting ? new int[] {1, 3, 5} : new int[] {1, 3, 5, 6};
+		return baby ? new int[] {0, 1, 2, 3, 4, 5, 6, 7} : visiting ? new int[] {0, 1, 3, 5} : new int[] {0, 1, 3, 5, 6};
 	}
 
 	// Every tick.
@@ -335,8 +358,56 @@ public final class Keeper {
 	void tick(ServerLevel level) {
 		if (!dressed || self.isNoAi()) return;
 		if (baby) babyTick(level);
+		else if (errand != null) runErrand(level);
 		else if (visiting) visitorTick(level);
 		else if (nest() != null) residentTick(level);
+	}
+
+	private void runErrand(ServerLevel level) {
+		idle = 0;
+		if (errand.tick(level, self, nest())) {
+			errand = null;
+			self.setCarriedBlock(null);
+		} else if (errand.waiting(self) && !home.closerToCenterThan(self.position(), teleportHomeRange())) {
+			// Where whoever it is for will come looking.
+			teleportHome();
+		}
+	}
+
+	private void hold(AnchorErrand errand) {
+		this.errand = errand;
+		placing = null;
+		self.setCarriedBlock(Blocks.RESPAWN_ANCHOR.defaultBlockState());
+	}
+
+	/** Killed: an anchor in its arms is let go of. */
+	void dropAnchor(ServerLevel level) {
+		if (errand == null) return;
+		errand.drop(level, self, home);
+		errand = null;
+	}
+
+	/**
+	 * With nobody left in the nest's family, pulls up the anchor it placed, once whoever gave it is
+	 * about to have it thrown at them. Until then it stands, working for nobody.
+	 */
+	private boolean evict(ServerLevel level) {
+		Adoptions adoptions = Adoptions.of(level);
+		Adoptions.Anchor anchor = adoptions.unwanted(level, home);
+		if (anchor == null || !level.isLoaded(anchor.pos())) return false;
+		BlockPos at = anchor.pos();
+		Player giver = level.getPlayerByUUID(anchor.giver());
+		if (giver == null || !giver.isAlive() || giver.isSpectator() || !at.closerToCenterThan(giver.position(), AnchorErrand.ABOUT / 2)) return false;
+		for (int i = 0; i < 16 && !at.closerToCenterThan(self.position().add(0, 1.5, 0), 4.5); i++) {
+			self.teleport(at.getX() + 0.5 + random().nextInt(5) - 2, at.getY() + 1, at.getZ() + 0.5 + random().nextInt(5) - 2);
+		}
+		if (!at.closerToCenterThan(self.position().add(0, 1.5, 0), 4.5)) return false;
+		if (!level.removeBlock(at, false)) return false;
+		adoptions.forget(at);
+		level.gameEvent(GameEvent.BLOCK_DESTROY, at, GameEvent.Context.of(self));
+		self.playSound(SoundEvents.ENDERMAN_SCREAM, 1.0F, 0.7F);
+		hold(AnchorErrand.evicted(anchor.given(), anchor.giver()));
+		return true;
 	}
 
 	private void examine(ServerLevel level) {
@@ -377,6 +448,7 @@ public final class Keeper {
 			}
 		}
 		if (!level.getGameRules().get(GameRules.MOB_GRIEFING)) return;
+		if (examining == 0 && placing == null && away == 0 && self.tickCount % 20 == 0 && evict(level)) return;
 		BlockState held = self.getCarriedBlock();
 		boolean treasure = held != null && held.is(COVETED);
 		if (treasure && placing == null && examining == 0 && away == 0 && self.tickCount % 100 == 0) {
@@ -591,12 +663,20 @@ public final class Keeper {
 	static boolean treasure(ServerLevel level, NestLayout nest, BlockPos pos) {
 		int dx = pos.getX() - nest.origin.getX(), dy = pos.getY() - nest.origin.getY(), dz = pos.getZ() - nest.origin.getZ();
 		if (Math.abs(dx) > 1 || Math.abs(dz) > 1 || dy < 1 || dy > TREASURE_HEIGHT) return false;
-		if (nest.cell(pos.getX(), pos.getY(), pos.getZ()) != NestLayout.Cell.ROOM) return false;
-		for (NestLayout.Stash stash : nest.stashes) {
-			if (Math.abs(stash.pos().getX() - pos.getX()) <= 1 && Math.abs(stash.pos().getZ() - pos.getZ()) <= 1) return false;
-		}
+		if (nest.cell(pos.getX(), pos.getY(), pos.getZ()) != NestLayout.Cell.ROOM || besideStash(nest, pos)) return false;
+		// Nor walling in the anchor somebody comes back to life at.
+		Adoptions.Anchor anchor = Adoptions.of(level).anchor(level, nest.origin);
+		if (anchor != null && beside(anchor.pos(), pos)) return false;
 		BlockState below = level.getBlockState(pos.below());
 		return dy == 1 ? below.isFaceSturdy(level, pos.below(), Direction.UP) : below.is(COVETED);
+	}
+
+	static boolean besideStash(NestLayout nest, BlockPos pos) {
+		return nest.stashes.stream().anyMatch(stash -> beside(stash.pos(), pos));
+	}
+
+	private static boolean beside(BlockPos a, BlockPos b) {
+		return Math.abs(a.getX() - b.getX()) <= 1 && Math.abs(a.getZ() - b.getZ()) <= 1;
 	}
 
 	private static boolean rests(ServerLevel level, BlockPos pos) {
@@ -639,6 +719,8 @@ public final class Keeper {
 		PAY,
 		/** One in {@link #COVETED}: paid for from a better table, and set in the middle of its nest. */
 		COVET,
+		/** A respawn anchor: handed back, or taken in, by what the nest makes of whoever threw it. */
+		ANCHOR,
 		/** Anything with something inside it, in parts, or not a whole block, and what is in {@link #REFUSED}: thrown back. */
 		REFUSE
 	}
@@ -647,6 +729,7 @@ public final class Keeper {
 		if (!(stack.getItem() instanceof BlockItem item)) return Offer.IGNORE;
 		Block block = item.getBlock();
 		BlockState state = block.defaultBlockState();
+		if (block == Blocks.RESPAWN_ANCHOR) return Offer.ANCHOR;
 		if (state.is(COVETED)) return Offer.COVET;
 		if (state.is(REFUSED) || block instanceof EntityBlock
 				|| state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.hasProperty(BlockStateProperties.BED_PART)) {
@@ -676,6 +759,17 @@ public final class Keeper {
 		Player from = (Player) item.getOwner();
 		Offer offer = judge(item.getItem());
 		self.getNavigation().stop();
+		if (offer == Offer.ANCHOR) {
+			ItemStack anchor = item.getItem().copy();
+			item.discard();
+			if (Adoptions.of((ServerLevel) self.level()).tier(home, from.getUUID()) == Tier.STRANGER) {
+				AnchorErrand.hurl(self, anchor, from);
+			} else {
+				hold(AnchorErrand.offered(anchor, from.getUUID()));
+				self.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.7F, 1.5F);
+			}
+			return;
+		}
 		if (offer == Offer.REFUSE) {
 			ItemStack back = item.getItem().copy();
 			item.discard();
@@ -701,6 +795,7 @@ public final class Keeper {
 	private void decide(ServerLevel level) {
 		Player from = offeredBy == null ? null : level.getPlayerByUUID(offeredBy);
 		Offer offer = paying;
+		if (offeredBy != null) Adoptions.of(level).dealt(nest(), offeredBy, offer == Offer.COVET, Adoptions.day(level));
 		offeredBy = null;
 		paying = Offer.IGNORE;
 		if (offer == Offer.PAY || offer == Offer.COVET) {
@@ -753,7 +848,7 @@ public final class Keeper {
 		@Override
 		public boolean canUse() {
 			// Never while bringing something home: what it took next would take the place of what it carries.
-			if (nest() == null || self.getTarget() != null || examining > 0 || away > 0 || placing != null) return false;
+			if (nest() == null || self.getTarget() != null || examining > 0 || away > 0 || placing != null || errand != null) return false;
 			// A countdown, not the tick count: a mob's goals are offered a start only every other tick,
 			// odd or even by its id, and a test of tickCount % 10 never comes round for half of them.
 			if (--untilLook > 0) return false;
@@ -775,7 +870,7 @@ public final class Keeper {
 
 		@Override
 		public boolean canContinueToUse() {
-			return offering != null && wants(offering) && self.getTarget() == null && examining == 0 && trying < OFFERING_TRIES;
+			return offering != null && wants(offering) && self.getTarget() == null && examining == 0 && errand == null && trying < OFFERING_TRIES;
 		}
 
 		@Override
@@ -849,7 +944,7 @@ public final class Keeper {
 		@Override
 		public boolean canUse() {
 			return home != null && away == 0 && examining == 0 && placing == null && self.getTarget() == null
-				&& !home.closerToCenterThan(self.position(), homeRange());
+				&& (errand == null || errand.waiting(self)) && !home.closerToCenterThan(self.position(), homeRange());
 		}
 
 		@Override

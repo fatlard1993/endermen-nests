@@ -2,6 +2,8 @@ package justfatlard.endermen_nests.resident;
 
 import java.util.List;
 import justfatlard.endermen_nests.EndermenNests;
+import justfatlard.endermen_nests.adoption.Adoptions;
+import justfatlard.endermen_nests.adoption.Tier;
 import justfatlard.endermen_nests.mixin.MobAccess;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.Rift;
@@ -75,6 +77,10 @@ public final class Nesting {
 			}
 			return true;
 		});
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			Keeper keeper = keeper(entity);
+			if (keeper != null && entity.level() instanceof ServerLevel level) keeper.dropAnchor(level);
+		});
 		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
 			if (!(level instanceof ServerLevel server) || !(entity instanceof Enderman parent) || player.isSpectator()) return InteractionResult.PASS;
 			ItemStack held = player.getItemInHand(hand);
@@ -104,6 +110,16 @@ public final class Nesting {
 	public static boolean isResident(@Nullable Entity entity) {
 		Keeper keeper = keeper(entity);
 		return keeper != null && !keeper.isBaby() && keeper.home() != null && !keeper.isVisiting();
+	}
+
+	/**
+	 * Whether this enderman lets a player look it in the eye: one of a nest that knows them, and not
+	 * after them for something else already. A visitor only deals for the nest, and minds as ever.
+	 */
+	public static boolean letsLook(Enderman enderman, Player player) {
+		return isResident(enderman) && enderman.getTarget() != player && enderman.level() instanceof ServerLevel level
+			&& !enderman.isAngryAt(player, level)
+			&& Adoptions.of(level).tier(keeper(enderman).home(), player.getUUID()).atLeast(Tier.KNOWN);
 	}
 
 	/** Every server tick of an enderman, from {@code Enderman.customServerAiStep}. */
@@ -235,6 +251,7 @@ public final class Nesting {
 	private static void burst(ServerLevel level, Enderman baby, @Nullable Entity killer) {
 		Keeper keeper = baby.getAttached(KEEPER);
 		if (killer instanceof Player player && player.canBeSeenAsEnemy() && keeper != null && keeper.home() != null) {
+			Adoptions.of(level).ended(keeper.home(), player.getUUID());
 			for (Enderman adult : Household.at(level, keeper.home()).adults()) {
 				Keeper grown = adult.getAttached(KEEPER);
 				if (grown != null && grown.dressed()) grown.angerAt(player);

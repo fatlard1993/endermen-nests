@@ -1,5 +1,6 @@
 package justfatlard.endermen_nests;
 
+import justfatlard.endermen_nests.adoption.NestAnchor;
 import justfatlard.endermen_nests.nest.HoardWatch;
 import justfatlard.endermen_nests.nest.Nests;
 import justfatlard.endermen_nests.resident.Nesting;
@@ -26,5 +27,6 @@ public class EndermenNests implements ModInitializer {
 		Nesting.register();
 		Nests.register();
 		HoardWatch.register();
+		NestAnchor.register();
 	}
 }

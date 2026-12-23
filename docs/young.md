@@ -4,7 +4,7 @@ A nest is a family: about three grown endermen to every two young. The young are
 
 A nest keeps its numbers. Two grown ones at home together now and then have a young one, while the nest is short of young; a young one takes three days (about an hour of play) to grow up, and then grows up only when the nest wants another grown one. Both go by the nest's split, so as it refills it stays near three to two the whole way, and it never grows past what it started with. Kill all but one and that one stays alone.
 
-Kill a young one and **the whole nest comes for you**, pumpkin or not. And it **bursts**: everybody within a few blocks of it is hurt, worst at its heart, and thrown up to eight blocks off, often into the air, to fall. You, your pet, the ground under your feet, the wall you were hiding behind all go somewhere else. Nothing is destroyed. Chests and the like stay where they are with everything in them, nobody is thrown out over the void, and with `mob_griefing` off only creatures are thrown.
+Kill a young one and **the whole nest comes for you**, pumpkin or not, and whatever [trust](adoption.md) it had in you is gone. And it **bursts**: everybody within a few blocks of it is hurt, worst at its heart, and thrown up to eight blocks off, often into the air, to fall. You, your pet, the ground under your feet, the wall you were hiding behind all go somewhere else. Nothing is destroyed. Chests and the like stay where they are with everything in them, nobody is thrown out over the void, and with `mob_griefing` off only creatures are thrown.
 
 ## Babies from an egg
 

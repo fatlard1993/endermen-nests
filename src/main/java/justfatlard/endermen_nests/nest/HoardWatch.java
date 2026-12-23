@@ -1,6 +1,7 @@
 package justfatlard.endermen_nests.nest;
 
 import java.util.List;
+import justfatlard.endermen_nests.adoption.Adoptions;
 import justfatlard.endermen_nests.resident.Nesting;
 import net.minecraft.world.entity.monster.Enderman;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -15,7 +16,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * The guarded hoard: open or break a container in a nest while one of its residents can see you,
- * and the whole household comes for you.
+ * and the whole household comes for you, and trusts you less. So it goes for an anchor of the
+ * nest's that somebody else gave it.
  *
  * <p>A container belongs to a nest when a resident's home is within {@link #NEST_REACH} of it, or
  * it stands anywhere in that resident's colony: the nest is wherever its residents live, so a hoard with nobody left alive to guard it is just a
@@ -37,7 +39,10 @@ public final class HoardWatch {
 			return InteractionResult.PASS;
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
-			if (level instanceof ServerLevel server && blockEntity instanceof Container) touched(server, player, pos);
+			if (level instanceof ServerLevel server
+					&& (blockEntity instanceof Container || Adoptions.of(server).isAnothersAnchor(pos, player.getUUID()))) {
+				caught(server, player, pos);
+			}
 			return true;
 		});
 	}
@@ -66,6 +71,8 @@ public final class HoardWatch {
 			e -> e.isAlive() && Nesting.isResident(e) && belongs(Nesting.keeper(e), pos));
 		boolean seen = household.stream().anyMatch(r -> r.closerThan(player, SIGHT) && r.hasLineOfSight(player));
 		if (!seen) return 0;
+		household.stream().map(r -> Nesting.keeper(r).home()).distinct()
+			.forEach(home -> Adoptions.of(level).robbed(home, player.getUUID(), level.getGameTime()));
 		for (Enderman resident : household) Nesting.keeper(resident).angerAt(player);
 		return household.size();
 	}

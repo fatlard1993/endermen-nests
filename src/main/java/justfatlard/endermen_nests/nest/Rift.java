@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import justfatlard.endermen_nests.adoption.Adoptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -141,6 +142,7 @@ public final class Rift {
 		BlockState state = level.getBlockState(pos);
 		if (state.isAir() || state.getDestroySpeed(level, pos) < 0) return false;
 		if (state.getBlock() instanceof EntityBlock) return false;
+		if (Adoptions.of(level).isNestAnchor(pos)) return false;
 		if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.hasProperty(BlockStateProperties.BED_PART)) return false;
 		// Water and lava are not blocks to throw.
 		return !(state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock);
