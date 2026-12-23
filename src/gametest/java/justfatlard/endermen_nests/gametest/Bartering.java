@@ -29,6 +29,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -117,7 +118,8 @@ public final class Bartering implements FabricClientGameTest {
 			// One it never could: taken, and paid for. A single one, so it has no second to come back for;
 			// the grass showed it takes one off a stack.
 			give(session, resident, thrown, new ItemStack(Items.COBBLESTONE));
-			session.waitTicks(40 + Keeper.EXAMINE + 20);
+			takes(session, resident[0], Blocks.COBBLESTONE, "a resident");
+			session.waitTicks(Keeper.EXAMINE + 20);
 			session.onServer(server -> {
 				check(!thrown[0].isAlive(), "a resident left the cobblestone lying");
 				List<ItemStack> paid = paidOut(server.overworld(), around[0], resident[0], session.player());
@@ -251,7 +253,8 @@ public final class Bartering implements FabricClientGameTest {
 				player.getInventory().clearContent();
 				thrown[0] = drop(level, at.relative(Direction.SOUTH, 2), new ItemStack(Items.COBBLESTONE), player);
 			});
-			session.waitTicks(40 + Keeper.EXAMINE + 20);
+			takes(session, passer[0], Blocks.COBBLESTONE, "a plain enderman by the nest");
+			session.waitTicks(Keeper.EXAMINE + 20);
 			session.onServer(server -> {
 				ServerLevel level = server.overworld();
 				check(!thrown[0].isAlive(), "a plain enderman by the nest left the cobblestone lying; it is at " + passer[0].blockPosition()
@@ -301,6 +304,18 @@ public final class Bartering implements FabricClientGameTest {
 					item -> item.getOwner() == resident[0])) old.discard();
 			thrown[0] = drop(server.overworld(), resident[0].blockPosition().relative(Direction.SOUTH, 2), stack, session.player());
 		});
+	}
+
+	/** Waits until it is looking the block over: gone from the ground because it took it, and not back to whoever threw it. */
+	private static void takes(Smoke.Session session, Enderman enderman, Block block, String who) {
+		boolean[] took = new boolean[1];
+		for (int t = 0; t < 100 && !took[0]; t += 5) {
+			session.waitTicks(5);
+			session.onServer(server -> took[0] = Nesting.keeper(enderman) != null && Nesting.keeper(enderman).isExamining()
+				&& enderman.getCarriedBlock() != null && enderman.getCarriedBlock().is(block));
+		}
+		session.onServer(server -> check(took[0], who + " did not take the " + block.getName().getString() + " thrown for it; it is at "
+			+ enderman.blockPosition() + " holding " + enderman.getCarriedBlock()));
 	}
 
 	/** What a resident is up to and every item about it, for a failure to say. */
