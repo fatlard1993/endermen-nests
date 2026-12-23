@@ -6,12 +6,14 @@ import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.NestPiece;
 import justfatlard.endermen_nests.resident.Keeper;
 import justfatlard.endermen_nests.resident.Nesting;
+import justfatlard.pandorical.gametest.Smoke;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 
@@ -24,6 +26,24 @@ final class Stage {
 
 	static void check(boolean ok, String message) {
 		if (!ok) throw new AssertionError(message);
+	}
+
+	/**
+	 * Night, held: in daylight an enderman under the sky blinks off at random, whatever it is about.
+	 * Set from the server's console, the test player having no permission for commands.
+	 */
+	static void night(Smoke.Session session) {
+		session.onServer(server -> {
+			server.overworld().getGameRules().set(GameRules.ADVANCE_TIME, false, server);
+			server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set midnight");
+		});
+		session.waitTicks(2);
+		session.onServer(server -> check(!server.overworld().isBrightOutside(), "it is not night after /time set midnight"));
+	}
+
+	/** Any enderman near a nest comes for what is thrown there. */
+	static void noSpawning(Smoke.Session session) {
+		session.onServer(server -> server.overworld().getGameRules().set(GameRules.SPAWN_MOBS, false, server));
 	}
 
 	/**

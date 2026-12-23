@@ -45,7 +45,7 @@ final class Den {
 
 	Den(Smoke.Session session) {
 		this.session = session;
-		session.command("gamerule spawn_mobs false");
+		Stage.noSpawning(session);
 		Keeper.useTripInterval(Integer.MAX_VALUE / 2);
 		Keeper.useBreedInterval(Integer.MAX_VALUE / 2);
 		Keeper.useMoveOutChance(Integer.MAX_VALUE);

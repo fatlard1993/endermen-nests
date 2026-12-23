@@ -81,6 +81,7 @@ public final class Residency implements FabricClientGameTest {
 				check(penned[0].getCarriedBlock() == null, "a resident took " + penned[0].getCarriedBlock());
 			});
 
+			Stage.night(session);
 			growing(session, base[0].offset(0, 0, -60));
 		});
 	}

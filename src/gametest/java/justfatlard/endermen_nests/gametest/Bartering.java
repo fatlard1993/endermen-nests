@@ -46,11 +46,8 @@ public final class Bartering implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		Smoke.run(context, Stage.MOD_ID, session -> {
 			judging();
-			// Night, held: in daylight an enderman under the sky blinks off at random, deal or no deal.
-			// And no mobs spawning: any enderman near the nest would come for what is thrown.
-			session.command("gamerule advance_time false");
-			session.command("gamerule spawn_mobs false");
-			session.command("time set midnight");
+			Stage.night(session);
+			Stage.noSpawning(session);
 			// No trips: one off stealing is gone for seconds, and from a floating island lands far below.
 			Keeper.useTripInterval(Integer.MAX_VALUE / 2);
 			Enderman[] resident = new Enderman[1];
