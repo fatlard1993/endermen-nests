@@ -10,4 +10,4 @@ Endermen deal in blocks. Throw a block on the ground near a nest and an enderman
 
 What it pays is the End's sort of thing and the hoard's: ender pearls, chorus fruit, End stone, purpur, amethyst, gold nuggets or a flower, and now and then an eye of ender, a name tag, a music disc or a shulker shell. It takes one block per barter, so throw a stack and it keeps coming back for more.
 
-It ignores anything that is not a block, blocks nobody threw (not what falls out of a broken wall), and everything from somebody it is after. You need no pumpkin to barter: throwing isn't looking it in the eye. The pumpkin is for walking up to the hoard.
+It ignores anything that is not a block (an eye of ender, in the Overworld, is [another matter](chase.md)), blocks nobody threw (not what falls out of a broken wall), and everything from somebody it is after. You need no pumpkin to barter: throwing isn't looking it in the eye. The pumpkin is for walking up to the hoard.

@@ -4,6 +4,7 @@ import java.util.List;
 import justfatlard.endermen_nests.EndermenNests;
 import justfatlard.endermen_nests.adoption.Adoptions;
 import justfatlard.endermen_nests.adoption.Tier;
+import justfatlard.endermen_nests.chase.Chases;
 import justfatlard.endermen_nests.mixin.MobAccess;
 import justfatlard.endermen_nests.nest.NestLayout;
 import justfatlard.endermen_nests.nest.Rift;
@@ -142,7 +143,7 @@ public final class Nesting {
 	 * being fetched home, comes to deal on that nest's behalf as one of its own would.
 	 */
 	static void visit(Enderman enderman, ServerLevel level) {
-		if (enderman.isNoAi() || enderman.getTarget() != null) return;
+		if (enderman.isNoAi() || enderman.getTarget() != null || Chases.of(enderman) != null) return;
 		AABB reach = enderman.getBoundingBox().inflate(Keeper.BARTER_REACH);
 		if (level.getEntitiesOfClass(ItemEntity.class, reach, item -> Keeper.wants(enderman, item)).isEmpty()) return;
 		NestLayout nest = nestNear(level, enderman.position());

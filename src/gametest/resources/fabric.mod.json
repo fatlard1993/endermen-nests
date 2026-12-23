@@ -3,7 +3,7 @@
 	"id": "endermen-nests-gametest",
 	"version": "1.0.0",
 	"name": "Endermen Nests tests",
-	"description": "Loads the mod and joins a world, then builds dens and warrens, sites them on the End's outer islands, and holds their residents, hoards, barters and trust to what the readme says.",
+	"description": "Loads the mod and joins a world, then builds dens and warrens, sites them on the End's outer islands, and holds their residents, hoards, barters and trust to what the readme says, and the chase to a stronghold too.",
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
@@ -24,6 +24,12 @@
 			"justfatlard.endermen_nests.gametest.Young",
 			"justfatlard.endermen_nests.gametest.Generations",
 			"justfatlard.endermen_nests.gametest.Residency",
+			"justfatlard.endermen_nests.gametest.ChaseTaken",
+			"justfatlard.endermen_nests.gametest.ChaseFollowed",
+			"justfatlard.endermen_nests.gametest.ChaseLandings",
+			"justfatlard.endermen_nests.gametest.ChaseBroken",
+			"justfatlard.endermen_nests.gametest.ChaseReloaded",
+			"justfatlard.endermen_nests.gametest.ChaseOutdoors",
 			"justfatlard.endermen_nests.gametest.Showcase"
 		]
 	},

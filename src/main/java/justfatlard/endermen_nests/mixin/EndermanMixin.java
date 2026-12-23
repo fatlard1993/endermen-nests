@@ -1,6 +1,8 @@
 package justfatlard.endermen_nests.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import justfatlard.endermen_nests.chase.Chases;
 import justfatlard.endermen_nests.resident.Nesting;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -15,10 +17,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Enderman.class)
 public abstract class EndermanMixin {
 
-	/** A nest enderman's or a baby's own doings, on the server's tick. */
+	/** A nest enderman's or a baby's own doings, or a chase's, on the server's tick. */
 	@Inject(method = "customServerAiStep", at = @At("TAIL"))
 	private void endermenNests$keep(ServerLevel level, CallbackInfo ci) {
 		Nesting.tick((Enderman) (Object) this, level);
+		Chases.tick((Enderman) (Object) this, level);
+	}
+
+	/** One leading somebody to a stronghold does so by day as by night. */
+	@ModifyExpressionValue(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;isBrightOutside()Z"))
+	private boolean endermenNests$byDay(boolean bright) {
+		return bright && !Chases.isBusy((Enderman) (Object) this);
+	}
+
+	/** Nor does it despawn with somebody's eye of ender, however far behind they are. */
+	@ModifyReturnValue(method = "requiresCustomPersistence", at = @At("RETURN"))
+	private boolean endermenNests$waits(boolean persists) {
+		return persists || Chases.isBusy((Enderman) (Object) this);
 	}
 
 	/** A baby takes no target: not one it sees, not one that hits it, not one anything hands it. */

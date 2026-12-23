@@ -1,6 +1,7 @@
 package justfatlard.endermen_nests;
 
 import justfatlard.endermen_nests.adoption.NestAnchor;
+import justfatlard.endermen_nests.chase.Chases;
 import justfatlard.endermen_nests.nest.HoardWatch;
 import justfatlard.endermen_nests.nest.Nests;
 import justfatlard.endermen_nests.resident.Nesting;
@@ -11,7 +12,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Endermen carry what they take home: nests of stolen blocks on the outer End islands, each with
- * its residents and the hoard they guard, and a trade for whoever comes in a carved pumpkin.
+ * its residents and the hoard they guard, and a trade for whoever comes in a carved pumpkin. In the Overworld, one
+ * given an eye of ender leads the way to a stronghold.
  */
 public class EndermenNests implements ModInitializer {
 
@@ -28,5 +30,6 @@ public class EndermenNests implements ModInitializer {
 		Nests.register();
 		HoardWatch.register();
 		NestAnchor.register();
+		Chases.register();
 	}
 }
