@@ -281,7 +281,7 @@ public final class Bartering implements FabricClientGameTest {
 			Map.entry(Items.GRASS_BLOCK, Offer.KEEP), Map.entry(Items.SAND, Offer.KEEP), Map.entry(Items.POPPY, Offer.KEEP),
 			Map.entry(Items.PUMPKIN, Offer.KEEP), Map.entry(Items.MOSS_BLOCK, Offer.KEEP),
 			Map.entry(Items.COBBLESTONE, Offer.PAY), Map.entry(Items.DIAMOND_BLOCK, Offer.PAY), Map.entry(Items.OAK_LOG, Offer.PAY),
-			Map.entry(Items.END_STONE, Offer.PAY), Map.entry(Items.RESPAWN_ANCHOR, Offer.ANCHOR),
+			Map.entry(Items.END_STONE, Offer.REFUSE), Map.entry(Items.PURPUR_BLOCK, Offer.REFUSE), Map.entry(Items.RESPAWN_ANCHOR, Offer.ANCHOR),
 			Map.entry(Items.TNT, Offer.REFUSE), Map.entry(Items.WITHER_ROSE, Offer.REFUSE), Map.entry(Items.CHEST, Offer.REFUSE),
 			Map.entry(Items.SHULKER_BOX, Offer.REFUSE), Map.entry(Items.OAK_DOOR, Offer.REFUSE), Map.entry(Items.BED.red(), Offer.REFUSE),
 			Map.entry(Items.TORCH, Offer.REFUSE), Map.entry(Items.OAK_SLAB, Offer.REFUSE), Map.entry(Items.RAIL, Offer.REFUSE),

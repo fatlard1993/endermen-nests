@@ -4,6 +4,12 @@
 	],
 	"group": "The world",
 	"versions": {
+		"1.2.0": [
+			"A nest pays its best for the first eight coveted blocks you bring it in a day. After that they fetch what any other block does, until tomorrow.",
+			"Coveted blocks bring one shulker shell at a time, and a ready-made shulker box far less often.",
+			"Plain blocks bring about half the ender pearls they did, and no more shulker shells.",
+			"End stone, End stone bricks and purpur are thrown back: endermen have plenty."
+		],
 		"1.1.0": [
 			"A nest can take you in. Deal with one and live near it, day after day, and it comes to trust you: only so much in a day, and blocks it covets count for more.",
 			"Throw a nest a respawn anchor to see where you stand. A stranger's is thrown straight back, somebody it knows has theirs turned over and tossed back, a neighbour's is carried in and brought out again, and family's is set down in the main chamber.",

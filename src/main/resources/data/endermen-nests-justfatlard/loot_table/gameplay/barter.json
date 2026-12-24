@@ -7,15 +7,7 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:ender_pearl",
-					"weight": 20,
-					"modifier": {
-						"type": "minecraft:set_count",
-						"count": {
-							"type": "minecraft:uniform",
-							"min": 1,
-							"max": 2
-						}
-					}
+					"weight": 14
 				},
 				{
 					"type": "minecraft:item",
@@ -134,11 +126,6 @@
 				{
 					"type": "minecraft:item",
 					"name": "minecraft:music_disc_far",
-					"weight": 1
-				},
-				{
-					"type": "minecraft:item",
-					"name": "minecraft:shulker_shell",
 					"weight": 1
 				}
 			]

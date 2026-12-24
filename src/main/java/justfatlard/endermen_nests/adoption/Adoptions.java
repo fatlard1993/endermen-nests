@@ -32,6 +32,7 @@ public final class Adoptions extends SavedData {
 	/** How far past the farthest room of a nest still counts as living nearby. */
 	public static final int NEARBY = 48;
 	static final int DAY = 24000;
+	public static final int COVETED_A_DAY = Trust.COVETED_A_DAY;
 
 	/** The anchor a nest placed: where, the very one it was given, and who gave it. */
 	public record Anchor(BlockPos pos, ItemStack given, UUID giver) {
@@ -72,7 +73,7 @@ public final class Adoptions extends SavedData {
 		}
 	}
 
-	static final Codec<Adoptions> CODEC = Nest.CODEC.listOf().xmap(Adoptions::new, a -> List.copyOf(a.nests.values()));
+	public static final Codec<Adoptions> CODEC = Nest.CODEC.listOf().xmap(Adoptions::new, a -> List.copyOf(a.nests.values()));
 	private static final SavedDataType<Adoptions> TYPE = new SavedDataType<>(
 		EndermenNests.id("adoptions"), Adoptions::new, CODEC, DataFixTypes.LEVEL);
 
@@ -110,10 +111,15 @@ public final class Adoptions extends SavedData {
 		setDirty();
 	}
 
-	/** A block of theirs the nest kept or paid for. */
-	public void dealt(NestLayout nest, UUID player, boolean coveted, long day) {
-		at(nest).trust.computeIfAbsent(player, p -> new Trust()).dealt(coveted, day);
+	/**
+	 * A block of theirs the nest kept or paid for.
+	 *
+	 * @return whether it is worth the coveted price: a coveted one, and among the player's first
+	 *     {@link #COVETED_A_DAY} there that day
+	 */
+	public boolean dealt(NestLayout nest, UUID player, boolean coveted, long day) {
 		setDirty();
+		return at(nest).trust.computeIfAbsent(player, p -> new Trust()).dealt(coveted, day);
 	}
 
 	/** Time spent near the nest, by somebody it has dealt with. */

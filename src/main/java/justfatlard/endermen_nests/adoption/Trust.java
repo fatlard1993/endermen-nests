@@ -22,6 +22,8 @@ final class Trust {
 	/** The most a day's plain blocks can earn, and the most a day's dealing of any kind can. */
 	static final int PLAIN_A_DAY = 2;
 	static final int A_DAY = 4;
+	/** The coveted blocks a day a nest pays its best for; the rest it wants no more than any other. */
+	static final int COVETED_A_DAY = 8;
 	/** Ticks near the nest in one day for it to count as a day lived there: half of it. */
 	static final int LIVED = 12000;
 
@@ -36,6 +38,7 @@ final class Trust {
 	private long day;
 	private int plainToday;
 	private int today;
+	private int covetedToday;
 	private int nearToday;
 	private long robbedUntil;
 
@@ -46,7 +49,8 @@ final class Trust {
 		Codec.INT.optionalFieldOf("plain_today", 0).forGetter(t -> t.plainToday),
 		Codec.INT.optionalFieldOf("today", 0).forGetter(t -> t.today),
 		Codec.INT.optionalFieldOf("near_today", 0).forGetter(t -> t.nearToday),
-		Codec.LONG.optionalFieldOf("robbed_until", 0L).forGetter(t -> t.robbedUntil)
+		Codec.LONG.optionalFieldOf("robbed_until", 0L).forGetter(t -> t.robbedUntil),
+		Codec.INT.optionalFieldOf("coveted_today", 0).forGetter(t -> t.covetedToday)
 	).apply(i, Trust::new));
 
 	Trust() {}
@@ -64,10 +68,10 @@ final class Trust {
 			case NEIGHBOUR -> NEIGHBOUR_DAYS;
 			case FAMILY -> FAMILY_DAYS;
 		};
-		return new Trust(points, days, 0, 0, 0, 0, 0);
+		return new Trust(points, days, 0, 0, 0, 0, 0, 0);
 	}
 
-	private Trust(int points, int days, long day, int plainToday, int today, int nearToday, long robbedUntil) {
+	private Trust(int points, int days, long day, int plainToday, int today, int nearToday, long robbedUntil, int covetedToday) {
 		this.points = points;
 		this.days = days;
 		this.day = day;
@@ -75,6 +79,7 @@ final class Trust {
 		this.today = today;
 		this.nearToday = nearToday;
 		this.robbedUntil = robbedUntil;
+		this.covetedToday = covetedToday;
 	}
 
 	Tier tier() {
@@ -88,16 +93,19 @@ final class Trust {
 		this.day = day;
 		plainToday = 0;
 		today = 0;
+		covetedToday = 0;
 		nearToday = 0;
 	}
 
-	void dealt(boolean coveted, long day) {
+	/** @return whether the block is worth the coveted price */
+	boolean dealt(boolean coveted, long day) {
 		turnTo(day);
 		int earned = coveted ? COVETED : Math.min(PLAIN, PLAIN_A_DAY - plainToday);
 		earned = Math.min(earned, A_DAY - today);
 		if (!coveted) plainToday += earned;
 		today += earned;
 		points = Math.min(FAMILY, points + earned);
+		return coveted && covetedToday++ < COVETED_A_DAY;
 	}
 
 	void near(int ticks, long day) {

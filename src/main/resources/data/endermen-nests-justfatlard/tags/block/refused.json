@@ -1,6 +1,10 @@
 {
 	"values": [
 		"minecraft:tnt",
-		"minecraft:wither_rose"
+		"minecraft:wither_rose",
+		"minecraft:end_stone",
+		"minecraft:end_stone_bricks",
+		"minecraft:purpur_block",
+		"minecraft:purpur_pillar"
 	]
 }

@@ -96,7 +96,7 @@ public final class Keeper {
 	/** What a plain thrown block buys, and a coveted one. */
 	public static final ResourceKey<LootTable> BARTER = ResourceKey.create(Registries.LOOT_TABLE, EndermenNests.id("gameplay/barter"));
 	public static final ResourceKey<LootTable> COVETED_BARTER = ResourceKey.create(Registries.LOOT_TABLE, EndermenNests.id("gameplay/coveted_barter"));
-	/** Blocks it throws back whatever they are: TNT, wither roses. */
+	/** Blocks it throws back whatever they are: TNT, wither roses, and the End's own stone and purpur. */
 	public static final TagKey<Block> REFUSED = TagKey.create(Registries.BLOCK, EndermenNests.id("refused"));
 	/** Blocks it wants above all others, whatever shape they are. */
 	public static final TagKey<Block> COVETED = TagKey.create(Registries.BLOCK, EndermenNests.id("coveted"));
@@ -744,7 +744,7 @@ public final class Keeper {
 		KEEP,
 		/** A plain block it could never have lifted: taken, and paid for. */
 		PAY,
-		/** One in {@link #COVETED}: paid for from a better table, and set in the middle of its nest. */
+		/** One in {@link #COVETED}: paid for from a better table, the first few in a day, and set in the middle of its nest. */
 		COVET,
 		/** A respawn anchor: handed back, or taken in, by what the nest makes of whoever threw it. */
 		ANCHOR,
@@ -816,23 +816,24 @@ public final class Keeper {
 
 	/**
 	 * Done looking it over. A block it could never have lifted is paid for, toward whoever threw it,
-	 * and tucked away; a coveted one is paid for better and set in the middle of the nest; one it
+	 * and tucked away; a coveted one is set in the middle of the nest, and paid for better while the
+	 * nest has not had its fill of them from that player for the day; one it
 	 * could have lifted it keeps for nothing, for the walls.
 	 */
 	private void decide(ServerLevel level) {
 		Player from = offeredBy == null ? null : level.getPlayerByUUID(offeredBy);
 		Offer offer = paying;
-		if (offeredBy != null) Adoptions.of(level).dealt(nest(), offeredBy, offer == Offer.COVET, Adoptions.day(level));
+		boolean best = offeredBy != null && Adoptions.of(level).dealt(nest(), offeredBy, offer == Offer.COVET, Adoptions.day(level));
 		offeredBy = null;
 		paying = Offer.IGNORE;
 		if (offer == Offer.PAY || offer == Offer.COVET) {
-			LootTable table = level.getServer().reloadableRegistries().getLootTable(offer == Offer.COVET ? COVETED_BARTER : BARTER);
+			LootTable table = level.getServer().reloadableRegistries().getLootTable(best ? COVETED_BARTER : BARTER);
 			List<ItemStack> paid = table.getRandomItems(new LootParams.Builder(level)
 				.withParameter(LootContextParams.THIS_ENTITY, self).create(LootContextParamSets.PIGLIN_BARTER));
 			Vec3 toward = from != null && self.closerThan(from, 16) ? from.position()
 				: self.position().add(random().nextInt(5) - 2, 0, random().nextInt(5) - 2);
 			for (ItemStack stack : paid) BehaviorUtils.throwItem(self, stack, toward.add(0, 1, 0));
-			self.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.7F, offer == Offer.COVET ? 2.0F : 1.8F);
+			self.playSound(SoundEvents.ENDERMAN_AMBIENT, 0.7F, best ? 2.0F : 1.8F);
 			if (offer == Offer.PAY) {
 				self.setCarriedBlock(null);
 				return;
