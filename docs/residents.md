@@ -13,7 +13,7 @@ Open a stash barrel, or break one, while any of the nest's endermen can see you,
 
 ![Inside a den: nesting endermen and a young one among flowers, mushrooms, pumpkins and melons along the walls](../screenshots/hoard.jpg)
 
-A barrel nobody is left to guard is just a barrel.
+A barrel nobody is left to guard is just a barrel. So is a chest, a furnace or a barrel of your own that you keep by a nest: they mind only the stashes their nest was dug with.
 
 ### The nest grows
 

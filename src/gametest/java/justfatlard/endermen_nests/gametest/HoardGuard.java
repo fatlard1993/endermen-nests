@@ -25,7 +25,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The guarded hoard, through the player's own hands: opening a stash while a resident can see you
  * sets every resident of the nest on you; in a carved pumpkin, or with none of them in sight, it
- * sets none; breaking the stash counts as opening it; and a barrel that is no nest's is left alone.
+ * sets none; breaking the stash counts as opening it; and a barrel that is no nest's, or a
+ * chest of the player's own in the nest, is left alone.
  */
 public final class HoardGuard implements FabricClientGameTest {
 
@@ -84,8 +85,19 @@ public final class HoardGuard implements FabricClientGameTest {
 			stand(player, lone.relative(Direction.NORTH), lone);
 			use(player, level, lone);
 			for (Enderman r : household) check(r.getTarget() == null, "a resident took offence at a barrel that is not its hoard");
+
+			// The player's own chest and barrel, kept in the nest itself.
+			for (var own : List.of(Blocks.CHEST, Blocks.BARREL)) {
+				calm(household, layout.origin.above());
+				level.setBlock(front, own.defaultBlockState(), 3);
+				stand(player, front.above(), front);
+				use(player, level, front);
+				player.gameMode.destroyBlock(front);
+				for (Enderman r : household) check(r.getTarget() == null, "a resident took offence at a player's own " + own);
+			}
 			calm(household, layout.origin.above());
 			player.setGameMode(GameType.CREATIVE);
+			System.out.println("[endermen-nests test] PASSED HoardGuard");
 		}));
 	}
 

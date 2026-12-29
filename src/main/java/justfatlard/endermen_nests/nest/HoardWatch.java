@@ -9,17 +9,18 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 /**
- * The guarded hoard: open or break a container in a nest while one of its residents can see you,
+ * The guarded hoard: open or break a stash barrel in a nest while one of its residents can see you,
  * and the whole household comes for you, and trusts you less. So it goes for an anchor of the
  * nest's that somebody else gave it.
  *
- * <p>A container belongs to a nest when a resident's home is within {@link #NEST_REACH} of it, or
+ * <p>A stash belongs to a nest when a resident's home is within {@link #NEST_REACH} of it, or
  * it stands anywhere in that resident's colony: the nest is wherever its residents live, so a hoard with nobody left alive to guard it is just a
  * barrel. Seeing is the enderman's own rule: a clear line of sight within {@link #SIGHT}, and a
  * carved pumpkin on your head hides you from it, as it hides your eyes.
@@ -40,7 +41,7 @@ public final class HoardWatch {
 		});
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (level instanceof ServerLevel server
-					&& (blockEntity instanceof Container || Adoptions.of(server).isAnothersAnchor(pos, player.getUUID()))) {
+					&& (isStash(server, pos) || Adoptions.of(server).isAnothersAnchor(pos, player.getUUID()))) {
 				caught(server, player, pos);
 			}
 			return true;
@@ -55,7 +56,20 @@ public final class HoardWatch {
 	}
 
 	private static void touched(ServerLevel level, Player player, BlockPos pos) {
-		if (level.getBlockEntity(pos) instanceof Container) caught(level, player, pos);
+		if (isStash(level, pos)) caught(level, player, pos);
+	}
+
+	/**
+	 * Whether this is a barrel the nest was dug with, and not a chest somebody keeps by it: one still
+	 * holding its loot unrolled, or one standing where a nest near it has a stash.
+	 */
+	private static boolean isStash(ServerLevel level, BlockPos pos) {
+		if (!(level.getBlockEntity(pos) instanceof Container container)) return false;
+		if (container instanceof RandomizableContainer unrolled && unrolled.getLootTable() != null) return true;
+		return !level.getEntitiesOfClass(Enderman.class, new AABB(pos).inflate(SIGHT + NestLayout.FARTHEST * 2), e -> {
+			NestLayout nest = Nesting.isResident(e) ? Nesting.keeper(e).nest() : null;
+			return nest != null && nest.stashes.stream().anyMatch(stash -> stash.pos().equals(pos));
+		}).isEmpty();
 	}
 
 	/**
