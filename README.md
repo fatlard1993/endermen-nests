@@ -32,7 +32,7 @@ Out on the far islands of the End, past the dragon's island, the endermen have b
 
 ### Pandorical
 
-Endermen Nests goes on the server and needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) there. A nesting enderman looks like any enderman, to every client, and bartering needs nothing on your side. Players with Pandorical also hear the nests.
+Endermen Nests goes on the server and needs [Fabric API](https://modrinth.com/mod/fabric-api) and [Pandorical](https://github.com/fatlard1993/pandorical) there. Players need Pandorical on their own game as well: a server running it turns away a Java game without it. It is how they hear the nests. A nesting enderman looks like any enderman.
 
 ### Trying a nest's trust
 
