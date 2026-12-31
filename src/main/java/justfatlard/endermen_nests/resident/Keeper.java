@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import justfatlard.endermen_nests.EndermenNests;
+import justfatlard.endermen_nests.Land;
 import justfatlard.endermen_nests.adoption.Adoptions;
 import justfatlard.endermen_nests.adoption.Tier;
 import justfatlard.endermen_nests.nest.NestKind;
@@ -421,7 +422,7 @@ public final class Keeper {
 	private boolean evict(ServerLevel level) {
 		Adoptions adoptions = Adoptions.of(level);
 		Adoptions.Anchor anchor = adoptions.unwanted(level, home);
-		if (anchor == null || !level.isLoaded(anchor.pos())) return false;
+		if (anchor == null || !Land.around(level, anchor.pos(), 1)) return false;
 		BlockPos at = anchor.pos();
 		Player giver = level.getPlayerByUUID(anchor.giver());
 		if (giver == null || !giver.isAlive() || giver.isSpectator() || !at.closerToCenterThan(giver.position(), AnchorErrand.ABOUT / 2)) return false;

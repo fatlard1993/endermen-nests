@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import justfatlard.endermen_nests.Land;
 import justfatlard.endermen_nests.adoption.Adoptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -75,7 +76,7 @@ public final class Rift {
 			double y = was.y + random.nextInt(THROW + 3) - 2;
 			double z = was.z + (random.nextDouble() - 0.5) * 2 * THROW;
 			BlockPos column = BlockPos.containing(x, y, z);
-			if (!level.isLoaded(column) || level.isOutsideBuildHeight(column)) continue;
+			if (!Land.here(level, column) || level.isOutsideBuildHeight(column)) continue;
 			AABB box = entity.getBoundingBox().move(x - was.x, y - was.y, z - was.z);
 			if (!level.noCollision(entity, box) || !overGround(level, column)) continue;
 			entity.teleportTo(x, y, z);
@@ -112,7 +113,7 @@ public final class Rift {
 			for (int i = 0; i < 12; i++) {
 				BlockPos to = pos.offset(random.nextInt(2 * THROW + 1) - THROW, random.nextInt(THROW + 1) - THROW / 2,
 					random.nextInt(2 * THROW + 1) - THROW);
-				if (leaving.contains(to) || goingTo.contains(to) || !level.isLoaded(to) || level.isOutsideBuildHeight(to)) continue;
+				if (leaving.contains(to) || goingTo.contains(to) || !Land.around(level, to, 1) || level.isOutsideBuildHeight(to)) continue;
 				if (!level.getBlockState(to).isAir() || !level.getFluidState(to).isEmpty()) continue;
 				if (!state.canSurvive(level, to)) continue;
 				goingTo.add(to);

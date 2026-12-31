@@ -31,6 +31,7 @@
 			"justfatlard.endermen_nests.gametest.ChaseBroken",
 			"justfatlard.endermen_nests.gametest.ChaseReloaded",
 			"justfatlard.endermen_nests.gametest.ChaseOutdoors",
+			"justfatlard.endermen_nests.gametest.ChaseWaitsForNoLand",
 			"justfatlard.endermen_nests.gametest.Showcase"
 		]
 	},

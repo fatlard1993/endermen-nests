@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import justfatlard.endermen_nests.Land;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
@@ -294,7 +295,7 @@ public final class Chase {
 	 */
 	private static BlockPos entrance(ServerLevel level, BlockPos found) {
 		ChunkPos chunk = ChunkPos.containing(found);
-		if (!level.hasChunk(chunk.x(), chunk.z())) return found;
+		if (!Land.here(level, found)) return found;
 		var structures = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
 		for (StructureStart start : level.structureManager().startsForStructure(chunk.x(), chunk.z(),
 				structure -> structures.wrapAsHolder(structure).is(StructureTags.EYE_OF_ENDER_LOCATED))) {

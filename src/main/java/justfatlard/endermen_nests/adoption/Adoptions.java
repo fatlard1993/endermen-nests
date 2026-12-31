@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import justfatlard.endermen_nests.EndermenNests;
+import justfatlard.endermen_nests.Land;
 import justfatlard.endermen_nests.nest.NestLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
@@ -173,7 +174,7 @@ public final class Adoptions extends SavedData {
 	public @Nullable Anchor anchor(ServerLevel level, BlockPos home) {
 		Nest nest = nests.get(home);
 		if (nest == null || nest.anchor == null) return null;
-		if (level.isLoaded(nest.anchor.pos()) && !level.getBlockState(nest.anchor.pos()).is(Blocks.RESPAWN_ANCHOR)) {
+		if (Land.here(level, nest.anchor.pos()) && !level.getBlockState(nest.anchor.pos()).is(Blocks.RESPAWN_ANCHOR)) {
 			nest.anchor = null;
 			setDirty();
 		}

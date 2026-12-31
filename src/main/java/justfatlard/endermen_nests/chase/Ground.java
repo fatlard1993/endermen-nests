@@ -1,5 +1,6 @@
 package justfatlard.endermen_nests.chase;
 
+import justfatlard.endermen_nests.Land;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -12,7 +13,7 @@ final class Ground {
 	private Ground() {}
 
 	static boolean loaded(ServerLevel level, int x, int z) {
-		return level.hasChunk(x >> 4, z >> 4);
+		return Land.here(level, x, z);
 	}
 
 	/** The block to stand in over the ground at a column, or on its water. */
