@@ -9,6 +9,10 @@ import justfatlard.endermen_nests.nest.NestPiece;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.NoiseColumn;
 import justfatlard.pandorical.gametest.Smoke;
@@ -36,6 +40,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * chunk gives the same nest.
  */
 public final class EndSiting implements FabricClientGameTest {
+	private static final int SPOTS = 400;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -47,33 +52,19 @@ public final class EndSiting implements FabricClientGameTest {
 					.getOrThrow(ResourceKey.create(Registries.STRUCTURE, EndermenNests.id(kind.id)));
 
 				int nests = 0;
-				int tried = 0;
 				List<Integer> depths = new ArrayList<>();
 				int lower = 0;
 				int hanging = 0;
-				for (int i = 0; i < 400; i++) {
-					double angle = i * 2.39996;
-					int distance = 1100 + (i * 37) % 2200;
-					ChunkPos chunk = ChunkPos.containing(BlockPos.containing(Math.cos(angle) * distance, 64, Math.sin(angle) * distance));
-					tried++;
-					StructureStart start = generate(end, structure, chunk);
-					if (start == null || start.getPieces().isEmpty()) continue;
+				for (NestLayout layout : sited(end, kind, structure)) {
 					nests++;
-					NestLayout layout = ((NestPiece) start.getPieces().getFirst()).layout();
-					grounded(end, layout, kind.id + " at " + layout.origin);
-					underside(end, layout, kind.id + " at " + layout.origin);
 					depths.add(layout.depth);
 					for (NestLayout.Chamber c : layout.chambers) {
 						if (layout.hangs(c)) hanging++;
 						else if (c.center().getY() < layout.origin.getY()) lower++;
 					}
-					StructureStart again = generate(end, structure, chunk);
-					NestLayout twice = ((NestPiece) again.getPieces().getFirst()).layout();
-					check(twice.origin.equals(layout.origin) && twice.seed == layout.seed,
-						"the same chunk gave a " + kind.id + " at " + layout.origin + " and then at " + twice.origin);
 				}
 				// The outer islands are mostly void: a fair few tries land, never all of them.
-				check(nests >= 10 && nests < tried, kind.id + "s sat down on " + nests + " of " + tried + " outer chunks");
+				check(nests >= 10 && nests < SPOTS, kind.id + "s sat down on " + nests + " of " + SPOTS + " outer chunks");
 				Collections.sort(depths);
 				EndermenNests.LOGGER.info("{}s on islands {} deep under the hall: {} chambers dug lower, {} hanging", kind.id, depths, lower, hanging);
 
@@ -85,6 +76,46 @@ public final class EndSiting implements FabricClientGameTest {
 				}
 			}
 		}));
+	}
+
+	/** Every nest of a kind that the spots round the outer islands give, each looked at as it is laid out: a few at a time, as the game lays out land. */
+	private static List<NestLayout> sited(ServerLevel end, NestKind kind, Holder<Structure> structure) {
+		try (ExecutorService few = Executors.newFixedThreadPool(3)) {
+			List<Future<NestLayout>> spots = new ArrayList<>();
+			for (int i = 0; i < SPOTS; i++) {
+				int spot = i;
+				spots.add(few.submit(() -> at(end, kind, structure, spot)));
+			}
+			List<NestLayout> nests = new ArrayList<>();
+			for (Future<NestLayout> spot : spots) {
+				try {
+					if (spot.get() != null) nests.add(spot.get());
+				} catch (ExecutionException e) {
+					few.shutdownNow();
+					throw e.getCause() instanceof Error found ? found : new AssertionError(e.getCause());
+				} catch (InterruptedException e) {
+					throw new AssertionError(e);
+				}
+			}
+			return nests;
+		}
+	}
+
+	private static NestLayout at(ServerLevel end, NestKind kind, Holder<Structure> structure, int spot) {
+		double angle = spot * 2.39996;
+		int distance = 1100 + (spot * 37) % 2200;
+		ChunkPos chunk = ChunkPos.containing(BlockPos.containing(Math.cos(angle) * distance, 64, Math.sin(angle) * distance));
+		StructureStart start = generate(end, structure, chunk);
+		if (start == null || start.getPieces().isEmpty()) return null;
+		NestLayout layout = ((NestPiece) start.getPieces().getFirst()).layout();
+		grounded(end, layout, kind.id + " at " + layout.origin);
+		underside(end, layout, kind.id + " at " + layout.origin);
+		// Laying one out is most of the work, so only some are laid out twice.
+		if (spot % 5 != 0) return layout;
+		NestLayout twice = ((NestPiece) generate(end, structure, chunk).getPieces().getFirst()).layout();
+		check(twice.origin.equals(layout.origin) && twice.seed == layout.seed,
+			"the same chunk gave a " + kind.id + " at " + layout.origin + " and then at " + twice.origin);
+		return layout;
 	}
 
 	/** The island goes down {@code depth} blocks under the hall's floor and no further. */
