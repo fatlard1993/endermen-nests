@@ -71,6 +71,12 @@ public final class Residency implements FabricClientGameTest {
 				});
 			});
 			session.waitTicks(300);
+			// Taking a block is a throw of the dice, and one in a hundred or so has taken none by now.
+			boolean[] took = new boolean[1];
+			for (int more = 0; more < 1800 && !took[0]; more += 20) {
+				session.onServer(server -> took[0] = penned[1].getCarriedBlock() != null);
+				if (!took[0]) session.waitTicks(20);
+			}
 			session.onServer(server -> {
 				for (Enderman r : strays) {
 					BlockPos home = Stage.keeper(r).home();
