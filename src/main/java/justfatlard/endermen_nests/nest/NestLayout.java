@@ -2,6 +2,7 @@ package justfatlard.endermen_nests.nest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
@@ -457,6 +458,30 @@ public final class NestLayout {
 		int across = Math.abs(dx * entrance.getStepZ() - dz * entrance.getStepX());
 		return along >= hall() - 2 && along <= hall() + 1 && across <= (dy == 3 ? 0 : 1);
 	}
+
+	/**
+	 * Every spot at this height a chamber's own growing band takes in, and so all that {@link #growth}
+	 * could say yes to there. It has the last word: one chamber's band may be another's room. A spot
+	 * between two chambers comes once for each.
+	 */
+	public void bandsAt(int y, Consumer<BlockPos> each) {
+		for (Chamber c : chambers) {
+			int dy = y - c.center.getY();
+			double outer = (1 - dy * dy / sq(c.height + 0.5 + GROWTH)) * sq(c.radius + 0.5 + GROWTH);
+			if (dy < 1 || outer < 0) continue;
+			double inner = (1 - dy * dy / sq(c.height + 0.5)) * sq(c.radius + 0.5);
+			int reach = c.radius + 1 + GROWTH;
+			for (int dx = -reach; dx <= reach; dx++) {
+				for (int dz = -reach; dz <= reach; dz++) {
+					int flat = dx * dx + dz * dz;
+					if (flat > inner - ROUNDING && flat < outer + ROUNDING) each.accept(new BlockPos(c.center.getX() + dx, y, c.center.getZ() + dz));
+				}
+			}
+		}
+	}
+
+	/** More than the two ways of working out an edge could differ by, so a spot right on it is never missed. */
+	private static final double ROUNDING = 1E-6;
 
 	/**
 	 * Where the nest may grow: the band of {@link #GROWTH} blocks just outside its walls, where

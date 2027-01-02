@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -45,7 +46,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gamerules.GameRules;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -648,23 +648,30 @@ public final class Keeper {
 	 * Null when the nest has grown all it can.
 	 */
 	public @Nullable BlockPos growthSpot(ServerLevel level) {
-		NestLayout nest = nest();
-		if (nest == null) return null;
-		BlockState carried = self.getCarriedBlock();
-		BoundingBox box = nest.box();
-		List<BlockPos> spots = new ArrayList<>();
-		int lowest = Integer.MAX_VALUE;
-		for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-			if ((long) pos.getY() > (long) lowest + 1 || !nest.growth(pos.getX(), pos.getY(), pos.getZ())) continue;
-			if (!level.getBlockState(pos).isAir() || !rests(level, pos)) continue;
-			if (carried != null && !carried.canSurvive(level, pos)) continue;
-			if (pos.getY() < lowest) {
-				lowest = pos.getY();
-				spots.removeIf(p -> p.getY() > pos.getY() + 1);
-			}
-			spots.add(pos.immutable());
-		}
+		List<BlockPos> spots = growthSpots(level);
 		return spots.isEmpty() ? null : spots.get(random().nextInt(spots.size()));
+	}
+
+	/**
+	 * What {@link #growthSpot} picks from: the lowest height with any and the one above it. Worked up
+	 * from the bottom so it stops there, since a warren is two hundred blocks across, and only on land
+	 * that is loaded, since its far rooms often are not.
+	 */
+	public List<BlockPos> growthSpots(ServerLevel level) {
+		NestLayout nest = nest();
+		if (nest == null) return List.of();
+		BlockState carried = self.getCarriedBlock();
+		Set<BlockPos> spots = new LinkedHashSet<>();
+		int last = nest.box().maxY();
+		for (int y = nest.box().minY(); y <= last; y++) {
+			nest.bandsAt(y, pos -> {
+				if (!Land.around(level, pos, 1) || !level.getBlockState(pos).isAir() || !rests(level, pos)) return;
+				if (carried != null && !carried.canSurvive(level, pos)) return;
+				if (nest.growth(pos.getX(), pos.getY(), pos.getZ())) spots.add(pos);
+			});
+			if (!spots.isEmpty()) last = Math.min(last, spots.iterator().next().getY() + 1);
+		}
+		return List.copyOf(spots);
 	}
 
 	/** An empty spot in the middle of the nest's main chamber for something coveted, the floor first, then on top of another. */
