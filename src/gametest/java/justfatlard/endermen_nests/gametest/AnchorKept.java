@@ -69,6 +69,8 @@ public final class AnchorKept implements FabricClientGameTest {
 			});
 			context.waitTicks(25);
 			world.getServer().runOnServer(server -> check(holding(server.overworld(), at[1]) != null, "no resident has the anchor in its arms to be saved with"));
+			// With nobody there to give it back to it holds on to it, however long the land takes to come back.
+			world.getServer().runCommand("gamemode spectator @a");
 		}
 		context.waitTicks(10);
 		try (TestSingleplayerContext world = save.open()) {
