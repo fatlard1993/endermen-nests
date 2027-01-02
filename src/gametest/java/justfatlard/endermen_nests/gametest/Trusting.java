@@ -125,6 +125,8 @@ public final class Trusting implements FabricClientGameTest {
 		den.session.onServer(server -> {
 			den.befriend(den.player().getUUID(), tier);
 			den.playerTo(den.pad.relative(den.nest.entrance, 6));
+			// Left where it strolled to, it can be round the nest and out of sight.
+			stared.snapTo(den.pad.getX() + 0.5, den.pad.getY(), den.pad.getZ() + 0.5, 0F, 0F);
 			stared.setTarget(null);
 			stared.stopBeingAngry();
 		});
