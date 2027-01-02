@@ -4,6 +4,9 @@
 	],
 	"group": "The world",
 	"versions": {
+		"1.2.3": [
+			"An enderman coming home to a big nest with a block no longer makes the server hitch."
+		],
 		"1.2.2": [
 			"A chase over land nobody has been to no longer holds up the server."
 		],
