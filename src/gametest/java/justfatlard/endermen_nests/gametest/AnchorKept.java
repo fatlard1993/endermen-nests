@@ -73,6 +73,7 @@ public final class AnchorKept implements FabricClientGameTest {
 		context.waitTicks(10);
 		try (TestSingleplayerContext world = save.open()) {
 			world.getConnection().waitForChunksRender();
+			world.getServer().waitFor(server -> Stage.running(server.overworld(), at[1], 16));
 			context.waitTicks(10);
 			world.getServer().runOnServer(server -> {
 				ServerLevel level = server.overworld();

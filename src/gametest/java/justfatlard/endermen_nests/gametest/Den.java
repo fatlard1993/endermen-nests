@@ -49,6 +49,9 @@ final class Den {
 		Keeper.useTripInterval(Integer.MAX_VALUE / 2);
 		Keeper.useBreedInterval(Integer.MAX_VALUE / 2);
 		Keeper.useMoveOutChance(Integer.MAX_VALUE);
+		// What is put on land that is not running yet is a stray copy once it is.
+		hold(true);
+		check(until(1200, () -> Stage.running(session.player().level().getServer().getLevel(Level.END), SITE, 32)), "the End the den goes in never started running");
 		session.onServer(server -> {
 			ServerLevel end = server.getLevel(Level.END);
 			nest = Stage.build(end, NestKind.DEN, SITE, 31337L);
@@ -64,6 +67,16 @@ final class Den {
 			ready();
 		});
 		session.waitTicks(20);
+		// The player keeps it from here, so that it can unload when they leave.
+		hold(false);
+		session.waitTicks(20);
+		check(until(1200, () -> Stage.running(end(), SITE, 32)), "the den's land stopped running with the player in it");
+	}
+
+	private void hold(boolean held) {
+		session.onServer(server -> {
+			for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) server.getLevel(Level.END).setChunkForced((SITE.getX() >> 4) + x, (SITE.getZ() >> 4) + z, held);
+		});
 	}
 
 	static void done() {

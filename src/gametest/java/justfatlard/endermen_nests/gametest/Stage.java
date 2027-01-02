@@ -41,6 +41,14 @@ final class Stage {
 		session.onServer(server -> check(!server.overworld().isBrightOutside(), "it is not night after /time set midnight"));
 	}
 
+	/** Whether mobs and items live and move everywhere this near: land only asked for, or only made, does neither. */
+	static boolean running(ServerLevel level, BlockPos about, int reach) {
+		for (int x = -reach; x <= reach; x += 16) for (int z = -reach; z <= reach; z += 16) {
+			if (!level.isPositionEntityTicking(about.offset(x, 0, z))) return false;
+		}
+		return true;
+	}
+
 	/** Any enderman near a nest comes for what is thrown there. */
 	static void noSpawning(Smoke.Session session) {
 		session.onServer(server -> server.overworld().getGameRules().set(GameRules.SPAWN_MOBS, false, server));
